@@ -1,0 +1,68 @@
+{
+  "completedAt": "2026-12-20T10:33:09.950Z",
+  "steps": [
+    {
+      "step": "propose_buggy_canary",
+      "proposalId": "1",
+      "tx": {
+        "label": "propose_canary:buggy",
+        "hash": "cd92833e266063481c0362cf624fe165910213c6442b6cb949cb5444590ea3b2",
+        "ledger": 6347813,
+        "url": "https://stellar.expert/explorer/testnet/tx/cd92833e266063481c0362cf624fe165910213c6442b6cb949cb5444590ea3b2",
+        "timestamp": "2026-12-20T10:32:02.176Z"
+      }
+    },
+    {
+      "step": "pq_veto_and_rollback",
+      "proposalId": "1",
+      "tx": {
+        "label": "veto_canary_pq:p1",
+        "hash": "9664c00b703e21ef9b239a392c011dcdf0a09fb76163dee04979d5c9e88cda9c",
+        "ledger": 6347815,
+        "url": "https://stellar.expert/explorer/testnet/tx/9664c00b703e21ef9b239a392c011dcdf0a09fb76163dee04979d5c9e88cda9c",
+        "timestamp": "2026-12-20T10:32:11.562Z"
+      }
+    },
+    {
+      "step": "admin_unpause_blocked",
+      "rejected": true,
+      "message": "HostError: Error(Contract, #3)"
+    },
+    {
+      "step": "pq_unpause",
+      "tx": {
+        "label": "unpause_pq:n1",
+        "hash": "666168f50a88fd8c2d4cd8cd0a1d328c76e440d5d6fdfa57dfc5cd9c85f6b994",
+        "ledger": 6347817,
+        "url": "https://stellar.expert/explorer/testnet/tx/666168f50a88fd8c2d4cd8cd0a1d328c76e440d5d6fdfa57dfc5cd9c85f6b994",
+        "timestamp": "2026-12-20T10:32:22.770Z"
+      }
+    },
+    {
+      "step": "propose_healthy_canary",
+      "proposalId": "2",
+      "tx": {
+        "label": "propose_canary:healthy",
+        "hash": "bd666ecebd8929b5c7ba19128c3893741afbaf9c86f325dd1b9d6bf04664134e",
+        "ledger": 6347818,
+        "url": "https://stellar.expert/explorer/testnet/tx/bd666ecebd8929b5c7ba19128c3893741afbaf9c86f325dd1b9d6bf04664134e",
+        "timestamp": "2026-12-20T10:32:26.010Z"
+      }
+    },
+    {
+      "step": "early_promote_rejected",
+      "message": "HostError: Error(Contract, #7)"
+    },
+    {
+      "step": "promote_to_stable",
+      "proposalId": "2",
+      "tx": {
+        "label": "promote_to_stable:p2",
+        "hash": "00b91e6f9fa7b109137cf3c1c9bbb9c284d1d17e117f6e1a7a2345e69799926b",
+        "ledger": 6347826,
+        "url": "https://stellar.expert/explorer/testnet/tx/00b91e6f9fa7b109137cf3c1c9bbb9c284d1d17e117f6e1a7a2345e69799926b",
+        "timestamp": "2026-12-20T10:33:07.047Z"
+      }
+    }
+  ]
+}

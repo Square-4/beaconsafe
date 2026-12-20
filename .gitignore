@@ -1,0 +1,11 @@
+target/
+test_snapshots/
+node_modules/
+dist/
+.env
+.env.local
+.secrets/
+*.local.json
+*.log
+.DS_Store
+__pycache__/

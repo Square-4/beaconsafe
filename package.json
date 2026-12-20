@@ -1,0 +1,13 @@
+{
+  "name": "beaconsafe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "npm run deploy --prefix cli",
+    "demo": "node scripts/start-demo.mjs",
+    "demo:cli": "npm run demo --prefix cli",
+    "status": "npm run status --prefix cli",
+    "build": "npm run build --prefix cli && npm run build --prefix web"
+  }
+}

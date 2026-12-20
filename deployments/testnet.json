@@ -1,0 +1,232 @@
+{
+  "network": "testnet",
+  "protocolVersion": 30,
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "explorerBase": "https://stellar.expert/explorer/testnet",
+  "deployedAt": "2026-12-20T10:31:36.983Z",
+  "minDelaySecs": 25,
+  "beaconsafeId": "CAK7GQQI2GFZJ23VF5RH4BJMRL2XMZKE5J6TCFAG2PJ3VNEWBIQAADVI",
+  "beaconsafeDeployTxHash": "247eef7aa2cd3cfc4ded9f4d9908f0f2564c059732ab525a07fbca6d3a92863f",
+  "adminPublicKey": "GDU5M6K5XKCSOIW2P324PJJXD5JEHM2SUPXHWZAZH52SBVJN24HQUABP",
+  "userPublicKey": "GCRBQBM4FZOQIZX3M3RL72ZRAI3PWJREO5EWWF6YDAMRVNCIFRSQRW6T",
+  "relayerPublicKey": "GC4G644XXSSSJRZW67OFNM5DRPZV2QGCLLKNE33WQGXMIV5BZ5DPQJBD",
+  "pqGuardianPublicKeyHex": "b72e10180f444967693b01df744d61b1721fe92431a319a0e9c9bc0f01b7bd48aab37faef43ebbea7ff8492e4b9a9849edb2134c54daa954fe1b70b6f40da667991840effa56e2525d7db8bce3b7253c3238872659e0e1eb5129f7010f4fcb931f3fedad28e32147f38ea3e4c0de1702e0344631265e80c4e72cf4681edc4647a0a0f2362e470b4631d4297feb3f77211df74d3a19cc66744d273af913567d3a0e8d78d1ec02a644a6fca906a47c398fd15f53463b5f3161cee2d417363c447d23317b2a973b6264db72e90a28630e82176d33299d77507d2282300384b5266d4887c93dbbef2f682d9ee68839ebd1ede2f925c2b64cfaa2a7e5a2d436a6d0945c5f55d66f3c0bec94cee952df1ba32f610acce6243d48453b7f073455550b916eb1b8351f37347b01fe4c8e54867ace0cc909c0088b6a58d14442b2205af8a3bbb113f0a6e0aa964165d2a17567c9f4cdcb95770067bfab16bbf72d26aa4c649aceefb407f85007a49aaf8e518061cf2764e2d3c5f1592f602dae3eefbe1edd1632b9ffcb836b57671b194802a3c7551aedd5ecf0c97d235ec6c663536bbe795fcd6e9e96167794b6b270772ecd9954a95cfd5517eef30f1ad3816c706d0ee1c60c4536ec745d7dd4c6122c3a02add77cd90cba48dd57112c8b45259e61bb3804c815be796cd94bbf93355222f2e8c7aa233a409f778dbaf0739b1f4c43e69f5dbb67bf64698200e6d86877cbbacb101f56ad96ce9171caea6d599fb92ea91955130543d03d0aa482075a8d1a906efb886db370441e309aef9377c90b719871772d742f50f366ad52c7727e4d98de126051a77934c7f76de8278ef949461c0877f14356fee0cbb3820847118cdbfce507ac3235525eb046b9fdd3a4e4f24fd818e67ef60cdf5127e5d03548685813155b1fc74c564861ad2207e8ddec75d70c4e4cbd83d710b8fab58d79c5676e8daa05e08fb314291d985cd99578dc2f85a177a47bef28746c8c0b20028649636d925d50e8dcd9e03433ed2616b2197e87cb302afbfe8253fd60c6aaa30c7fc13f948b63e2a04c90a76b6a285a16fe0315bb3f1d704656742919e15e001a0be0550e9aaf266eb92c626ecb2e4704de9e922b368ec369a23d8dedc121352717eab5409ca4d3f5dd06568f00f431a20184116960df8df77156fa6ae93aed8e0b90ee39742370a2601c17cfb50b46ca8952bff51dcb05d8b2cb6ad86d42b4e32d6ff76f4d2a56267778b09e9067214e92863e70b2644af18d15c7c3a0cf4b325a4bdd483b9d3e29da7b4882f9d52a1339a22a77d88f6ab68824d7105850ce1c938d16ca2db042458ec640868d923f74af899de2b6697f04056cc04c0aa31e5a38ffddb1f7747e152da7be01ba43705fd93fe9a57aea2fecd903850091489c64d55c42d85a63e34833303373141dd285cd8034732b0405e0f106f3719866a8027bb172e849991e2498c9fd8cd71aab666c58e85e6f4989d5f87b11baf6e4dda4c8b01ec9a2a60dcf168d2869a53549635a33e974c69ff3f6a950b10b480ccbdb22669d9f2f26b641b6368ece868f539f1cc2413b5f866ad17ad9bb0a67977c90468e067990914a8174a0d1b7a91520d041ac73a0701e6ea05137154b2c8049b16b24b3adba397264ecdae0af25ca16d71bcc977c7827c1e73b38bc0072030bbd34b6d933ddee0aa38eff596d1940d5e90b2390e5757c5d2e73a1a817e062509e6f5845c14736626d4d3bd90c33e44148e84b63f0575dd0396792d6cdca23a0205be31e2c3e965ca1413dec7fa5cf69e00b84afa65358ff3c8e4721b35fb7c510b03c63e40874fed4cedaa93c1f962a05879d697e",
+  "pqGuardianAlgo": "ML-DSA-44 (FIPS 204 / CAP-87)",
+  "wasmHashes": {
+    "beaconsafe": "d28f06491ee7e9273385f999e0be7dab0d5dbc08580205c821275aa5bdec29a7",
+    "vaultV1": "7451c0d97633816d02f9f8a5fc27eb5f9abb0d57543b1ac54c879546b226d796",
+    "vaultV2Healthy": "80488890cdf7a01c850fe5a700316c412c7e7b22788b1857e8f1783142c473db",
+    "vaultV2Buggy": "380bf4ebf6989c8149dfdada223259daf1fd0f27c4a323949d3b317d67820640"
+  },
+  "vaults": [
+    {
+      "name": "canary-01",
+      "lane": "canary",
+      "address": "CBRWTFCGCVVLQ5CHVNVTLUCFHHTILRH4V7QUIA4VC6LP7DSY7AQG5XIZ",
+      "initialDeposit": "1000",
+      "deployTxHash": "d0820b219c1f3b6f6cdc9622c943417f9cda12554783cb256699c2b17d8621e6",
+      "depositTxHash": "13d26ae90d8f0e804de780402db35ea6b2a6f24589f8115ff86874c9a6ec7ef7"
+    },
+    {
+      "name": "prod-alpha",
+      "lane": "stable",
+      "address": "CAP4TN4SXWH34HD7TBLCZRY2OPS2TYF2SR2GNRFHD6HJMLDKOMZSXPRL",
+      "initialDeposit": "2500",
+      "deployTxHash": "e671f835134947bfd184d09374bdad09c83902fcf9f9ce6f271020967341aa67",
+      "depositTxHash": "67334053dae093292d1fc74fb681aa96cb2abbf18ce4239b15d8b57a465715f6"
+    },
+    {
+      "name": "prod-beta",
+      "lane": "stable",
+      "address": "CCJ4QHWVXRVY5WKZ4H52WPHC2LOJW52HRVFZZ4FV4PHHGWT5P46NT6DL",
+      "initialDeposit": "5000",
+      "deployTxHash": "7d367a22b15f0e9564e530bf5558605b9af4449c039110d781e76b5e2f81e1e3",
+      "depositTxHash": "de328853b7c22397e495febda2e1d311b6db5e4b3c53d6c22e3845d0f6696314"
+    },
+    {
+      "name": "prod-gamma",
+      "lane": "stable",
+      "address": "CB5W2KQKEU2T4YIX4L4MKHPX7KZ3SE2B3G3Y54W7OT4ES7AD756TXJWY",
+      "initialDeposit": "10000",
+      "deployTxHash": "d95708a47a1c9384faf3088e134fae2d049c5b3e8d19083867273c35d2cdef2d",
+      "depositTxHash": "a25bae438f9be6f7ddf82af4c08329cedc135ce4ee4e9915d0076cb79abdca32"
+    }
+  ],
+  "txHistory": [
+    {
+      "label": "promote_to_stable:p4",
+      "hash": "02cbf1e1dcadeb33011fdbde0a4af463a3dd56a97765dbca8964eb85b7da0810",
+      "ledger": 6347974,
+      "url": "https://stellar.expert/explorer/testnet/tx/02cbf1e1dcadeb33011fdbde0a4af463a3dd56a97765dbca8964eb85b7da0810",
+      "timestamp": "2026-12-20T10:45:27.362Z"
+    },
+    {
+      "label": "propose_canary:healthy",
+      "hash": "fb813ab598a83bd949b6676647e8328e07b6d73b99659974b3dd0d57a97bc640",
+      "ledger": 6347966,
+      "url": "https://stellar.expert/explorer/testnet/tx/fb813ab598a83bd949b6676647e8328e07b6d73b99659974b3dd0d57a97bc640",
+      "timestamp": "2026-12-20T10:44:46.568Z"
+    },
+    {
+      "label": "unpause_pq:n3",
+      "hash": "c51453d9e8b0b6452e4f0de41526e5e160b50e540dd443cb6fa616c5dca9c795",
+      "ledger": 6347965,
+      "url": "https://stellar.expert/explorer/testnet/tx/c51453d9e8b0b6452e4f0de41526e5e160b50e540dd443cb6fa616c5dca9c795",
+      "timestamp": "2026-12-20T10:44:41.047Z"
+    },
+    {
+      "label": "veto_canary_pq:p3",
+      "hash": "defbdb348fe6d19e43458e97d5e3f78829d4328f2c59670a440e3b8c284ed099",
+      "ledger": 6347961,
+      "url": "https://stellar.expert/explorer/testnet/tx/defbdb348fe6d19e43458e97d5e3f78829d4328f2c59670a440e3b8c284ed099",
+      "timestamp": "2026-12-20T10:44:21.909Z"
+    },
+    {
+      "label": "propose_canary:buggy",
+      "hash": "5a1481a287f5049981094cdea13c2eee9097f1af1b09b08a6c64586aac9cf458",
+      "ledger": 6347957,
+      "url": "https://stellar.expert/explorer/testnet/tx/5a1481a287f5049981094cdea13c2eee9097f1af1b09b08a6c64586aac9cf458",
+      "timestamp": "2026-12-20T10:44:00.894Z"
+    },
+    {
+      "label": "unpause_admin",
+      "hash": "1fe73313d02a62909db2bb86a8b22b4a8de1a0603a59373a4548bd6a3b7ebc29",
+      "ledger": 6347955,
+      "url": "https://stellar.expert/explorer/testnet/tx/1fe73313d02a62909db2bb86a8b22b4a8de1a0603a59373a4548bd6a3b7ebc29",
+      "timestamp": "2026-12-20T10:43:51.912Z"
+    },
+    {
+      "label": "emergency_rollback_stable",
+      "hash": "1e499ac413af50f9b8cb3f80186dd635a19d9d26e41a39ef428164ab502c72f1",
+      "ledger": 6347953,
+      "url": "https://stellar.expert/explorer/testnet/tx/1e499ac413af50f9b8cb3f80186dd635a19d9d26e41a39ef428164ab502c72f1",
+      "timestamp": "2026-12-20T10:43:42.073Z"
+    },
+    {
+      "label": "promote_to_stable:p2",
+      "hash": "00b91e6f9fa7b109137cf3c1c9bbb9c284d1d17e117f6e1a7a2345e69799926b",
+      "ledger": 6347826,
+      "url": "https://stellar.expert/explorer/testnet/tx/00b91e6f9fa7b109137cf3c1c9bbb9c284d1d17e117f6e1a7a2345e69799926b",
+      "timestamp": "2026-12-20T10:33:07.047Z"
+    },
+    {
+      "label": "propose_canary:healthy",
+      "hash": "bd666ecebd8929b5c7ba19128c3893741afbaf9c86f325dd1b9d6bf04664134e",
+      "ledger": 6347818,
+      "url": "https://stellar.expert/explorer/testnet/tx/bd666ecebd8929b5c7ba19128c3893741afbaf9c86f325dd1b9d6bf04664134e",
+      "timestamp": "2026-12-20T10:32:26.010Z"
+    },
+    {
+      "label": "unpause_pq:n1",
+      "hash": "666168f50a88fd8c2d4cd8cd0a1d328c76e440d5d6fdfa57dfc5cd9c85f6b994",
+      "ledger": 6347817,
+      "url": "https://stellar.expert/explorer/testnet/tx/666168f50a88fd8c2d4cd8cd0a1d328c76e440d5d6fdfa57dfc5cd9c85f6b994",
+      "timestamp": "2026-12-20T10:32:22.770Z"
+    },
+    {
+      "label": "veto_canary_pq:p1",
+      "hash": "9664c00b703e21ef9b239a392c011dcdf0a09fb76163dee04979d5c9e88cda9c",
+      "ledger": 6347815,
+      "url": "https://stellar.expert/explorer/testnet/tx/9664c00b703e21ef9b239a392c011dcdf0a09fb76163dee04979d5c9e88cda9c",
+      "timestamp": "2026-12-20T10:32:11.562Z"
+    },
+    {
+      "label": "propose_canary:buggy",
+      "hash": "cd92833e266063481c0362cf624fe165910213c6442b6cb949cb5444590ea3b2",
+      "ledger": 6347813,
+      "url": "https://stellar.expert/explorer/testnet/tx/cd92833e266063481c0362cf624fe165910213c6442b6cb949cb5444590ea3b2",
+      "timestamp": "2026-12-20T10:32:02.176Z"
+    },
+    {
+      "label": "upload:beaconsafe",
+      "hash": "7789249cdfbfdf6a0e56650a3904bbc761829ccdf8208511aecea3e16b5a5037",
+      "ledger": 6347796,
+      "url": "https://stellar.expert/explorer/testnet/tx/7789249cdfbfdf6a0e56650a3904bbc761829ccdf8208511aecea3e16b5a5037",
+      "timestamp": "2026-12-20T10:30:36.497Z"
+    },
+    {
+      "label": "upload:vault-v1",
+      "hash": "5ee063b3609f69cf01a09726ec8d582de868aa2743f412aaf68b07e569b747a1",
+      "ledger": 6347797,
+      "url": "https://stellar.expert/explorer/testnet/tx/5ee063b3609f69cf01a09726ec8d582de868aa2743f412aaf68b07e569b747a1",
+      "timestamp": "2026-12-20T10:30:42.073Z"
+    },
+    {
+      "label": "upload:vault-v2-healthy",
+      "hash": "daa881676e0fbb826bb14b98200a12ff439dec05a9ad74bf9d59ef881c167eb4",
+      "ledger": 6347798,
+      "url": "https://stellar.expert/explorer/testnet/tx/daa881676e0fbb826bb14b98200a12ff439dec05a9ad74bf9d59ef881c167eb4",
+      "timestamp": "2026-12-20T10:30:47.432Z"
+    },
+    {
+      "label": "upload:vault-v2-buggy",
+      "hash": "641fb9974eea2597eabe4f8b9eb86bd78f8a2d94c915effb803538832be04139",
+      "ledger": 6347799,
+      "url": "https://stellar.expert/explorer/testnet/tx/641fb9974eea2597eabe4f8b9eb86bd78f8a2d94c915effb803538832be04139",
+      "timestamp": "2026-12-20T10:30:52.494Z"
+    },
+    {
+      "label": "deploy:beaconsafe",
+      "hash": "247eef7aa2cd3cfc4ded9f4d9908f0f2564c059732ab525a07fbca6d3a92863f",
+      "ledger": 6347800,
+      "url": "https://stellar.expert/explorer/testnet/tx/247eef7aa2cd3cfc4ded9f4d9908f0f2564c059732ab525a07fbca6d3a92863f",
+      "timestamp": "2026-12-20T10:30:55.985Z"
+    },
+    {
+      "label": "deploy_vault:canary-01",
+      "hash": "d0820b219c1f3b6f6cdc9622c943417f9cda12554783cb256699c2b17d8621e6",
+      "ledger": 6347801,
+      "url": "https://stellar.expert/explorer/testnet/tx/d0820b219c1f3b6f6cdc9622c943417f9cda12554783cb256699c2b17d8621e6",
+      "timestamp": "2026-12-20T10:31:01.117Z"
+    },
+    {
+      "label": "deposit:canary-01",
+      "hash": "13d26ae90d8f0e804de780402db35ea6b2a6f24589f8115ff86874c9a6ec7ef7",
+      "ledger": 6347802,
+      "url": "https://stellar.expert/explorer/testnet/tx/13d26ae90d8f0e804de780402db35ea6b2a6f24589f8115ff86874c9a6ec7ef7",
+      "timestamp": "2026-12-20T10:31:06.228Z"
+    },
+    {
+      "label": "deploy_vault:prod-alpha",
+      "hash": "e671f835134947bfd184d09374bdad09c83902fcf9f9ce6f271020967341aa67",
+      "ledger": 6347803,
+      "url": "https://stellar.expert/explorer/testnet/tx/e671f835134947bfd184d09374bdad09c83902fcf9f9ce6f271020967341aa67",
+      "timestamp": "2026-12-20T10:31:11.574Z"
+    },
+    {
+      "label": "deposit:prod-alpha",
+      "hash": "67334053dae093292d1fc74fb681aa96cb2abbf18ce4239b15d8b57a465715f6",
+      "ledger": 6347804,
+      "url": "https://stellar.expert/explorer/testnet/tx/67334053dae093292d1fc74fb681aa96cb2abbf18ce4239b15d8b57a465715f6",
+      "timestamp": "2026-12-20T10:31:16.610Z"
+    },
+    {
+      "label": "deploy_vault:prod-beta",
+      "hash": "7d367a22b15f0e9564e530bf5558605b9af4449c039110d781e76b5e2f81e1e3",
+      "ledger": 6347805,
+      "url": "https://stellar.expert/explorer/testnet/tx/7d367a22b15f0e9564e530bf5558605b9af4449c039110d781e76b5e2f81e1e3",
+      "timestamp": "2026-12-20T10:31:21.664Z"
+    },
+    {
+      "label": "deposit:prod-beta",
+      "hash": "de328853b7c22397e495febda2e1d311b6db5e4b3c53d6c22e3845d0f6696314",
+      "ledger": 6347806,
+      "url": "https://stellar.expert/explorer/testnet/tx/de328853b7c22397e495febda2e1d311b6db5e4b3c53d6c22e3845d0f6696314",
+      "timestamp": "2026-12-20T10:31:27.089Z"
+    },
+    {
+      "label": "deploy_vault:prod-gamma",
+      "hash": "d95708a47a1c9384faf3088e134fae2d049c5b3e8d19083867273c35d2cdef2d",
+      "ledger": 6347807,
+      "url": "https://stellar.expert/explorer/testnet/tx/d95708a47a1c9384faf3088e134fae2d049c5b3e8d19083867273c35d2cdef2d",
+      "timestamp": "2026-12-20T10:31:31.429Z"
+    },
+    {
+      "label": "deposit:prod-gamma",
+      "hash": "a25bae438f9be6f7ddf82af4c08329cedc135ce4ee4e9915d0076cb79abdca32",
+      "ledger": 6347808,
+      "url": "https://stellar.expert/explorer/testnet/tx/a25bae438f9be6f7ddf82af4c08329cedc135ce4ee4e9915d0076cb79abdca32",
+      "timestamp": "2026-12-20T10:31:36.983Z"
+    }
+  ]
+}

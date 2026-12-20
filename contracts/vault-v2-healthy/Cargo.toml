@@ -1,0 +1,11 @@
+[package]
+name = "vault-v2-healthy"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
