@@ -31,7 +31,7 @@ async function main() {
   const versionInfo = await server.getVersionInfo();
   console.log(`[deploy] Connected to ${RPC_URL} (protocolVersion=${versionInfo.protocolVersion})`);
 
-  // Generate fresh dedicated Testnet-only identities. Never committed to git!
+  // Testnet-only keys; saved locally under gitignored .secrets/
   const admin = Keypair.random();
   const user = Keypair.random();
   const relayer = Keypair.random();
@@ -81,7 +81,7 @@ async function main() {
   txHistory.push(beaconRec);
   console.log(`[deploy] BeaconSafe deployed: ${beaconsafeId}`);
 
-  // Deploy 1 Canary + 3 Production vaults via CAP-85 ExternalRef through BeaconSafe!
+  // Deploy 1 canary and 3 stable vaults through BeaconSafe.
   const specs: Array<{ name: string; lane: 'canary' | 'stable'; deposit: bigint }> = [
     { name: 'canary-01', lane: 'canary', deposit: 1000n },
     { name: 'prod-alpha', lane: 'stable', deposit: 2500n },

@@ -13,7 +13,7 @@ import {
 } from './actions.js';
 
 const PORT = Number(process.env.BEACONSAFE_API_PORT ?? '4177');
-const HOST = '127.0.0.1'; // Strictly localhost only — never expose local signing keys over LAN.
+const HOST = '127.0.0.1'; // localhost only
 
 function sendJson(res: http.ServerResponse, code: number, data: unknown): void {
   res.writeHead(code, {

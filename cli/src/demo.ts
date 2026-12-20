@@ -96,7 +96,7 @@ async function main() {
   const afterPromote = await getFleetSnapshot();
   printFleet('4. After Atomic Fleet Promotion (ALL 4 Vaults v2, Balances Intact!)', afterPromote);
 
-  // Verify every balance matches initial deposit identically!
+  // Check balances match initial deposits.
   for (const v of afterPromote.vaults) {
     if (v.userBalance !== v.initialDeposit) {
       throw new Error(`State loss detected on ${v.name}: ${v.userBalance} != ${v.initialDeposit}`);

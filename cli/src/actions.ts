@@ -79,9 +79,9 @@ export interface FleetSnapshot {
 
 export function classifyWasm(hash: string, wasmHashes: DeploymentManifest['wasmHashes']): string {
   const lower = hash.toLowerCase();
-  if (lower === wasmHashes.vaultV1.toLowerCase()) return 'v1 (baseline · 0.25% fee)';
+  if (lower === wasmHashes.vaultV1.toLowerCase()) return 'v1 (0.25% fee)';
   if (lower === wasmHashes.vaultV2Healthy.toLowerCase()) return 'v2-healthy (0.15% fee)';
-  if (lower === wasmHashes.vaultV2Buggy.toLowerCase()) return 'v2-buggy (95% fee!)';
+  if (lower === wasmHashes.vaultV2Buggy.toLowerCase()) return 'v2-buggy (95% fee)';
   return `custom (${lower.slice(0, 10)}...)`;
 }
 
@@ -161,11 +161,11 @@ export async function getFleetSnapshot(): Promise<FleetSnapshot> {
   const stableVersions = new Set(stableVaults.map((v) => `${v.version}:${v.feeBps}`));
   const maxFeeBpsSeen = Math.max(0, ...vaultStates.map((v) => v.feeBps));
 
-  let summary = 'All canary and production vaults healthy.';
+  let summary = 'all lanes healthy';
   if (!canaryHealthy && stableHealthy) {
-    summary = 'ALERT: Canary failed invariant check (fee_bps > 500) — Production vaults remain isolated & healthy!';
+    summary = 'canary failed health check (fee_bps > 500); stable lane isolated';
   } else if (!stableHealthy) {
-    summary = 'CRITICAL: Production vault failed invariant check — trigger emergency rollback immediately!';
+    summary = 'stable lane failed health check; rollback recommended';
   }
 
   const proposals: ProposalLiveState[] = (proposalsRaw ?? [])
@@ -258,7 +258,7 @@ export async function pqVetoCanary(proposalId?: string): Promise<TxRecord> {
   const nonce = BigInt(String(state.pq_nonce ?? '0'));
   const revertWasm = normalizeBytesHex(prop.prev_stable_wasm);
 
-  // Sign with real FIPS 204 ML-DSA-44 post-quantum guardian key; submitted by unprivileged relayer!
+  // Sign with the ML-DSA-44 guardian key and relay from an unprivileged account.
   const sig = signVeto(secrets.pqGuardianSecretKeyHex, manifest.beaconsafeId, pid, nonce, revertWasm);
   const { record } = await invokeWrite(
     relayer,

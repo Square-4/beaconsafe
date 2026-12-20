@@ -48,7 +48,7 @@ export interface DeploymentManifest {
   adminPublicKey: string;
   userPublicKey: string;
   relayerPublicKey: string;
-  pqGuardianPublicKeyHex: string; // Public FIPS 204 ML-DSA-44 key (1,312 bytes) — safe to publish!
+  pqGuardianPublicKeyHex: string; // public ML-DSA-44 verifying key (1,312 bytes)
   pqGuardianAlgo: 'ML-DSA-44 (FIPS 204 / CAP-87)';
   wasmHashes: {
     beaconsafe: string;

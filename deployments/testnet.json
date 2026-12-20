@@ -54,6 +54,55 @@
   ],
   "txHistory": [
     {
+      "label": "promote_to_stable:p6",
+      "hash": "e5ddb7c85b00ee263b2a5eaadaf4d42049965903b15bbad8da2a0a01c4e178a2",
+      "ledger": 6348127,
+      "url": "https://stellar.expert/explorer/testnet/tx/e5ddb7c85b00ee263b2a5eaadaf4d42049965903b15bbad8da2a0a01c4e178a2",
+      "timestamp": "2026-12-20T10:58:11.092Z"
+    },
+    {
+      "label": "propose_canary:healthy",
+      "hash": "1fe9f72e35ad8d00beb78a1672fd5d45acdc60ceff4e90b09298ab304562386c",
+      "ledger": 6348119,
+      "url": "https://stellar.expert/explorer/testnet/tx/1fe9f72e35ad8d00beb78a1672fd5d45acdc60ceff4e90b09298ab304562386c",
+      "timestamp": "2026-12-20T10:57:32.188Z"
+    },
+    {
+      "label": "unpause_pq:n5",
+      "hash": "a03e268d9b4744c9b82b96d4255d5a8c8e98a56a13214891b76d211c8a4623cf",
+      "ledger": 6348118,
+      "url": "https://stellar.expert/explorer/testnet/tx/a03e268d9b4744c9b82b96d4255d5a8c8e98a56a13214891b76d211c8a4623cf",
+      "timestamp": "2026-12-20T10:57:26.867Z"
+    },
+    {
+      "label": "veto_canary_pq:p5",
+      "hash": "af28a4914cd7ac502d8776565c7cec3da4c8273cd315ccc637d53876b81bfdc5",
+      "ledger": 6348112,
+      "url": "https://stellar.expert/explorer/testnet/tx/af28a4914cd7ac502d8776565c7cec3da4c8273cd315ccc637d53876b81bfdc5",
+      "timestamp": "2026-12-20T10:56:58.206Z"
+    },
+    {
+      "label": "propose_canary:buggy",
+      "hash": "030a7ecccc588546a9f0593c5ed46aa48c5dde65383485196c8b33c81f620018",
+      "ledger": 6348106,
+      "url": "https://stellar.expert/explorer/testnet/tx/030a7ecccc588546a9f0593c5ed46aa48c5dde65383485196c8b33c81f620018",
+      "timestamp": "2026-12-20T10:56:27.536Z"
+    },
+    {
+      "label": "unpause_admin",
+      "hash": "5aa5aeaea6783626eecbabf62b74be68dcf9c0dc2c105ed6acd6358aa43e149c",
+      "ledger": 6348104,
+      "url": "https://stellar.expert/explorer/testnet/tx/5aa5aeaea6783626eecbabf62b74be68dcf9c0dc2c105ed6acd6358aa43e149c",
+      "timestamp": "2026-12-20T10:56:18.478Z"
+    },
+    {
+      "label": "emergency_rollback_stable",
+      "hash": "653ef4ccf4abeb13f803defb003c4d5fdff4516d018f720195079ef9185d6aaa",
+      "ledger": 6348103,
+      "url": "https://stellar.expert/explorer/testnet/tx/653ef4ccf4abeb13f803defb003c4d5fdff4516d018f720195079ef9185d6aaa",
+      "timestamp": "2026-12-20T10:56:11.393Z"
+    },
+    {
       "label": "promote_to_stable:p4",
       "hash": "02cbf1e1dcadeb33011fdbde0a4af463a3dd56a97765dbca8964eb85b7da0810",
       "ledger": 6347974,

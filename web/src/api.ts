@@ -98,9 +98,9 @@ function bytesHex(val: unknown): string {
 
 function classify(hash: string, hashes: FleetSnapshot['wasmHashes']): string {
   const lower = hash.toLowerCase();
-  if (lower === hashes.vaultV1.toLowerCase()) return 'v1 (baseline · 0.25% fee)';
+  if (lower === hashes.vaultV1.toLowerCase()) return 'v1 (0.25% fee)';
   if (lower === hashes.vaultV2Healthy.toLowerCase()) return 'v2-healthy (0.15% fee)';
-  if (lower === hashes.vaultV2Buggy.toLowerCase()) return 'v2-buggy (95% fee!)';
+  if (lower === hashes.vaultV2Buggy.toLowerCase()) return 'v2-buggy (95% fee)';
   return `custom (${lower.slice(0, 10)}...)`;
 }
 
