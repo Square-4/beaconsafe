@@ -3,8 +3,8 @@
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env, String};
 
 const MAX_SAFE_FEE_BPS: u32 = 500; // 5.00% safety invariant ceiling
-// Simulated regression / malicious fee bug: 95.00% withdrawal fee!
-// Canary smoke checks catch fee_bps > 500 and health_check() == false BEFORE prod moves.
+                                   // Simulated regression / malicious fee bug: 95.00% withdrawal fee!
+                                   // Canary smoke checks catch fee_bps > 500 and health_check() == false BEFORE prod moves.
 const FEE_BPS: u32 = 9500;
 const VERSION: u32 = 2;
 
@@ -46,8 +46,12 @@ impl FleetVault {
     pub fn __constructor(env: Env, name: String, owner: Address) {
         env.storage().instance().set(&DataKey::Name, &name);
         env.storage().instance().set(&DataKey::Owner, &owner);
-        env.storage().instance().set(&DataKey::TotalDeposited, &0i128);
-        env.storage().instance().set(&DataKey::DepositorCount, &0u32);
+        env.storage()
+            .instance()
+            .set(&DataKey::TotalDeposited, &0i128);
+        env.storage()
+            .instance()
+            .set(&DataKey::DepositorCount, &0u32);
     }
 
     pub fn deposit(env: Env, user: Address, amount: i128) -> Result<i128, VaultError> {
@@ -58,14 +62,26 @@ impl FleetVault {
         let key = DataKey::Balance(user);
         let prev: i128 = env.storage().persistent().get(&key).unwrap_or(0);
         if prev == 0 {
-            let count: u32 = env.storage().instance().get(&DataKey::DepositorCount).unwrap_or(0);
-            env.storage().instance().set(&DataKey::DepositorCount, &(count + 1));
+            let count: u32 = env
+                .storage()
+                .instance()
+                .get(&DataKey::DepositorCount)
+                .unwrap_or(0);
+            env.storage()
+                .instance()
+                .set(&DataKey::DepositorCount, &(count + 1));
         }
         let next = prev + amount;
         env.storage().persistent().set(&key, &next);
 
-        let total: i128 = env.storage().instance().get(&DataKey::TotalDeposited).unwrap_or(0);
-        env.storage().instance().set(&DataKey::TotalDeposited, &(total + amount));
+        let total: i128 = env
+            .storage()
+            .instance()
+            .get(&DataKey::TotalDeposited)
+            .unwrap_or(0);
+        env.storage()
+            .instance()
+            .set(&DataKey::TotalDeposited, &(total + amount));
         Ok(next)
     }
 
@@ -74,7 +90,10 @@ impl FleetVault {
     }
 
     pub fn balance_of(env: Env, user: Address) -> i128 {
-        env.storage().persistent().get(&DataKey::Balance(user)).unwrap_or(0)
+        env.storage()
+            .persistent()
+            .get(&DataKey::Balance(user))
+            .unwrap_or(0)
     }
 
     pub fn version(_env: Env) -> u32 {
@@ -99,8 +118,16 @@ impl FleetVault {
             version: VERSION,
             fee_bps: FEE_BPS,
             healthy: FEE_BPS <= MAX_SAFE_FEE_BPS,
-            total_deposited: env.storage().instance().get(&DataKey::TotalDeposited).unwrap_or(0),
-            depositors: env.storage().instance().get(&DataKey::DepositorCount).unwrap_or(0),
+            total_deposited: env
+                .storage()
+                .instance()
+                .get(&DataKey::TotalDeposited)
+                .unwrap_or(0),
+            depositors: env
+                .storage()
+                .instance()
+                .get(&DataKey::DepositorCount)
+                .unwrap_or(0),
         }
     }
 }

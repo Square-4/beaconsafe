@@ -35,7 +35,7 @@ impl BeaconSafe {
         initial_wasm_hash: BytesN<32>,
         pq_guardian_pubkey: BytesN<1312>,
     ) -> Result<(), BeaconError> {
-        if min_delay_secs < MIN_DELAY_FLOOR_SECS || min_delay_secs > MAX_DELAY_SECS {
+        if !(MIN_DELAY_FLOOR_SECS..=MAX_DELAY_SECS).contains(&min_delay_secs) {
             return Err(BeaconError::InvalidDelay);
         }
 
@@ -139,7 +139,9 @@ impl BeaconSafe {
             return Err(BeaconError::SameWasmHash);
         }
 
-        let delay: u64 = store.get(&DataKey::MinDelaySecs).unwrap_or(MIN_DELAY_FLOOR_SECS);
+        let delay: u64 = store
+            .get(&DataKey::MinDelaySecs)
+            .unwrap_or(MIN_DELAY_FLOOR_SECS);
         let now = env.ledger().timestamp();
         let eta = now + delay;
         let id: u64 = store.get(&DataKey::NextProposalId).unwrap_or(1u64);
@@ -194,6 +196,7 @@ impl BeaconSafe {
         if proposal.status != ProposalStatus::CanaryActive {
             return Err(BeaconError::InvalidProposalStatus);
         }
+        Self::require_active(&store, proposal_id)?;
 
         let pubkey: BytesN<1312> = store
             .get(&DataKey::PqGuardianPubkey)
@@ -207,7 +210,8 @@ impl BeaconSafe {
         );
         let ctx = Bytes::from_slice(&env, PQ_CONTEXT);
         // Traps if signature is invalid, forged, or signed over a different action/nonce/contract.
-        env.crypto().ml_dsa_44_verify(&pubkey, &msg, &signature, &ctx);
+        env.crypto()
+            .ml_dsa_44_verify(&pubkey, &msg, &signature, &ctx);
 
         let canary_tag = String::from_str(&env, CANARY_TAG);
         env.executable_refs()
@@ -245,6 +249,7 @@ impl BeaconSafe {
         if proposal.status != ProposalStatus::CanaryActive {
             return Err(BeaconError::InvalidProposalStatus);
         }
+        Self::require_active(&store, proposal_id)?;
 
         let canary_tag = String::from_str(&env, CANARY_TAG);
         env.executable_refs()
@@ -283,6 +288,7 @@ impl BeaconSafe {
         if proposal.status != ProposalStatus::CanaryActive {
             return Err(BeaconError::InvalidProposalStatus);
         }
+        Self::require_active(&store, proposal_id)?;
         if env.ledger().timestamp() < proposal.eta {
             return Err(BeaconError::TimelockActive);
         }
@@ -337,6 +343,15 @@ impl BeaconSafe {
         env.executable_refs().set(&canary_tag, &prev_stable);
         Self::bump_refs(&env);
 
+        // Cancel any proposal still staged on canary: the canary lane was just reverted, so
+        // leaving it `CanaryActive` would let it be promoted after unpause without re-testing.
+        let active: u64 = store.get(&DataKey::ActiveProposalId).unwrap_or(0u64);
+        if active != 0 {
+            if let Some(mut p) = store.get::<DataKey, Proposal>(&DataKey::Proposal(active)) {
+                p.status = ProposalStatus::Aborted;
+                store.set(&DataKey::Proposal(active), &p);
+            }
+        }
         store.set(&DataKey::ActiveProposalId, &0u64);
         store.set(&DataKey::Paused, &true);
 
@@ -366,11 +381,7 @@ impl BeaconSafe {
     }
 
     /// Post-quantum guardian unpause (clears both `paused` and `pq_locked`).
-    pub fn unpause_pq(
-        env: Env,
-        nonce: u64,
-        signature: BytesN<2420>,
-    ) -> Result<(), BeaconError> {
+    pub fn unpause_pq(env: Env, nonce: u64, signature: BytesN<2420>) -> Result<(), BeaconError> {
         let store = env.storage().instance();
         let expected_nonce: u64 = store.get(&DataKey::PqNonce).unwrap_or(0u64);
         if nonce != expected_nonce {
@@ -386,7 +397,8 @@ impl BeaconSafe {
 
         let msg = Self::build_pq_message(&env, PQ_ACTION_UNPAUSE, 0u64, nonce, &stable_wasm);
         let ctx = Bytes::from_slice(&env, PQ_CONTEXT);
-        env.crypto().ml_dsa_44_verify(&pubkey, &msg, &signature, &ctx);
+        env.crypto()
+            .ml_dsa_44_verify(&pubkey, &msg, &signature, &ctx);
 
         store.set(&DataKey::PqNonce, &(expected_nonce + 1));
         store.set(&DataKey::Paused, &false);
@@ -409,9 +421,7 @@ impl BeaconSafe {
         let stable_tag = String::from_str(&env, STABLE_TAG);
         let canary_wasm = env.executable_refs().get(&canary_tag).unwrap();
         let stable_wasm = env.executable_refs().get(&stable_tag).unwrap();
-        let fleet: Vec<VaultRecord> = store
-            .get(&DataKey::Fleet)
-            .unwrap_or_else(|| Vec::new(&env));
+        let fleet: Vec<VaultRecord> = store.get(&DataKey::Fleet).unwrap_or_else(|| Vec::new(&env));
         let next_id: u64 = store.get(&DataKey::NextProposalId).unwrap_or(1u64);
 
         ControllerState {
@@ -430,7 +440,9 @@ impl BeaconSafe {
     }
 
     pub fn get_proposal(env: Env, proposal_id: u64) -> Option<Proposal> {
-        env.storage().instance().get(&DataKey::Proposal(proposal_id))
+        env.storage()
+            .instance()
+            .get(&DataKey::Proposal(proposal_id))
     }
 
     pub fn get_proposals(env: Env) -> Vec<Proposal> {
@@ -496,9 +508,21 @@ impl BeaconSafe {
     fn require_admin(env: &Env, caller: &Address) -> Result<(), BeaconError> {
         let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
         if *caller != admin {
-            panic!("unauthorized: caller is not BeaconSafe admin");
+            return Err(BeaconError::Unauthorized);
         }
         caller.require_auth();
+        Ok(())
+    }
+
+    /// Only the proposal currently staged on `canary` may be vetoed, aborted or promoted.
+    fn require_active(
+        store: &soroban_sdk::storage::Instance,
+        proposal_id: u64,
+    ) -> Result<(), BeaconError> {
+        let active: u64 = store.get(&DataKey::ActiveProposalId).unwrap_or(0u64);
+        if active != proposal_id {
+            return Err(BeaconError::NotActiveProposal);
+        }
         Ok(())
     }
 
@@ -512,7 +536,9 @@ impl BeaconSafe {
         if refs.has(&stable) {
             refs.extend_ttl(&stable, TTL_THRESHOLD, TTL_EXTEND_TO);
         }
-        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
     }
 }
 

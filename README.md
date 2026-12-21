@@ -1,75 +1,137 @@
 # beaconsafe
 
-Live read-only Testnet inspector: https://square-4.github.io/beaconsafe/
+[![CI](https://github.com/Square-4/beaconsafe/actions/workflows/ci.yml/badge.svg)](https://github.com/Square-4/beaconsafe/actions/workflows/ci.yml)
 
-Canary rollout controller for Stellar CAP-85 (`ContractExecutable::ExternalRef`) contract fleets, with a timelocked promote step, single-tx rollback, and an ML-DSA-44 (CAP-87) veto key.
+**Live read-only Testnet inspector:** https://square-4.github.io/beaconsafe/
 
-CAP-85 lets a contract fleet share one owner-managed WASM hash via `ExternalRef`. Updating that ref upgrades every follower contract on its next call. That is convenient for factory deployments, but a bad release or leaked admin key hits the whole fleet at once.
+Canary rollouts for Stellar CAP-85 contract fleets: stage a new release on one contract first, promote it to the whole fleet in one transaction only after a timelock, roll everything back in one transaction, and let an offline post-quantum key (ML-DSA-44, CAP-87) veto a bad release even if the hot admin key is stolen.
 
-`beaconsafe` splits a fleet into two tags:
+## The problem
 
-- `canary`: receives proposed WASM hashes first.
-- `stable`: stays on the previous hash until the timelock passes without a veto.
+CAP-85 (`ContractExecutable::ExternalRef`) lets many contracts run one shared WASM hash that an owner controls. Change that one ref and **every** follower contract runs the new code on its next call.
 
-If the canary breaks an invariant, a separate post-quantum guardian key (`ML-DSA-44`, FIPS 204) can sign a veto over `(action, contract_id, proposal_id, nonce, revert_wasm)` with domain context `beaconsafe-pq-guardian-v1`. Any relayer can submit the signature. The contract verifies it with `env.crypto().ml_dsa_44_verify`, reverts `canary`, sets `paused = true`, and sets `pq_locked = true` so the Ed25519 admin key cannot unpause or promote.
+That is great for factories, and dangerous for the same reason:
+
+- **One bad release breaks the whole fleet in one ledger.** There is no "try it on one contract first".
+- **One stolen admin key can push malicious code to every contract at once.**
+- **No built-in way back.** Undoing a release means knowing and re-setting the previous hash under pressure.
+
+## Who it's for
+
+Teams that deploy **many instances of the same contract** and want to use CAP-85 to upgrade them together:
+
+| You run... | Example | What beaconsafe gives you |
+| --- | --- | --- |
+| A **vault / strategy factory** | one vault contract per strategy or per user | test a new vault version on one canary vault holding real balances before every vault gets it |
+| A **smart-account factory** | one account contract per user | an account-logic bug can't brick every user's wallet at once; one-tx rollback if it does |
+| A **launchpad or pool factory** | one token / pool contract per launch | a timelock that holders can watch before code changes under them |
+| **Per-user escrow, payroll or subscription contracts** | one contract per customer | upgrades stop being an all-or-nothing bet |
+
+**How you adopt it:** deploy `beaconsafe` and make it the `ExternalRef` owner of your fleet, instead of a plain admin account. Your follower contracts don't change. Each one is deployed onto either the `canary` or the `stable` tag, and beaconsafe owns those two tags.
+
+**Why a post-quantum guardian:** the guardian is a long-lived key that sits offline for years and is only used in an emergency. Those are exactly the keys most exposed to "record now, forge later" attacks, and since CAP-87 Soroban can verify ML-DSA-44 (FIPS 204) signatures on-chain. A hot Ed25519 admin does the day-to-day work; the cold PQ key can always stop it.
+
+## How it works
+
+`beaconsafe` owns two CAP-85 tags:
+
+- `canary`: gets each proposed WASM hash first.
+- `stable`: stays on the current release until the timelock passes without a veto.
+
+| Step | Entry point | What happens |
+| --- | --- | --- |
+| Stage | `propose_canary_upgrade` | Only `canary` vaults switch. `stable` vaults are untouched. One proposal at a time. |
+| Veto (PQ) | `veto_canary_pq` | Anyone can relay a guardian ML-DSA-44 signature. It reverts `canary`, pauses, and sets `pq_locked` so the Ed25519 admin can't unpause or promote. |
+| Abort (admin) | `admin_rollback_canary` | Normal "this release isn't ready": reverts `canary` only, no pause. |
+| Promote | `promote_to_stable` | After the timelock, every `stable` vault switches in one transaction. Balances stay. The previous hash is pinned. |
+| Roll back | `emergency_rollback_stable` | Both lanes go back to the pinned previous release in one transaction. Any staged proposal is cancelled. |
+| Unpause | `unpause_admin` / `unpause_pq` | Admin can unpause unless `pq_locked`; only the PQ guardian clears a PQ lock. |
+
+The guardian signs `"BSV1" || action || controller_id || proposal_id || nonce || target_wasm` with domain context `beaconsafe-pq-guardian-v1`, so a signature can't be replayed on another controller, for another action, or twice (nonce).
+
+## Security model
+
+| Threat | What stops it | Test |
+| --- | --- | --- |
+| Buggy release reaches every contract | Canary lane + timelock + one-tx rollback | `full_canary_isolation_pq_veto_timelock_promote_and_rollback`, `timelock_boundary_is_exact` |
+| Stolen Ed25519 admin key | PQ veto sets `pq_locked`; admin can't unpause or promote | `full_canary_…` (step 3) |
+| Someone other than the admin calls admin functions | `Unauthorized` on every admin entry point, plus `require_auth` | `non_admin_is_rejected_on_every_admin_entrypoint`, `admin_signature_is_actually_required` |
+| Forged or misused guardian signature | ML-DSA-44 verify over a domain-separated, contract-bound message | `veto_signed_by_a_different_key_traps`, `veto_signed_for_another_controller_traps`, `unpause_signature_cannot_be_replayed_as_a_veto`, `forged_pq_signature_with_wrong_context_traps` |
+| Replayed guardian signature | Strict nonce | `veto_rejects_wrong_nonce_before_verifying`, `full_canary_…` (step 4) |
+| A cancelled release promoted later | Only the active proposal can be promoted/vetoed/aborted; emergency rollback cancels it | `staged_proposal_is_cancelled_by_emergency_rollback`, `admin_abort_reverts_canary_without_pausing_or_touching_stable` |
+| Misconfiguration | Delay bounds, same-hash and one-proposal-at-a-time checks | `constructor_rejects_delay_*`, `proposal_guards_same_hash_and_one_at_a_time` |
+
+16 tests in `contracts/beaconsafe/src/test.rs`, run on every push by [CI](.github/workflows/ci.yml) together with `clippy -D warnings`, `rustfmt`, a TypeScript typecheck and the web build.
+
+## Verify it in 5 minutes
+
+1. Open the [live inspector](https://square-4.github.io/beaconsafe/): it reads the controller and all four vaults straight from Testnet RPC.
+2. Click any transaction hash below to see it on stellar.expert.
+3. Run the tests (see "How to run"): they replay the whole lifecycle against the real vault WASMs, including a real ML-DSA-44 signature.
 
 ## Screenshots
 
-Buggy v2 staged on `canary` (95.00% fee regression). `stable` vaults stay on v1 (0.25%):
+Buggy v2 staged on `canary` only (95.00% fee, health check failed). The three `stable` vaults stay on the current release (0.15%):
 
 ![Canary failed while stable lane stayed on v1](docs/screenshots/02-canary-isolated-red.png)
 
-After an ML-DSA-44 veto reverts `canary` and sets `pq_locked`:
+After the ML-DSA-44 guardian veto: `canary` is reverted, the controller is paused and `pq_locked`, so the Ed25519 admin cannot unpause:
 
 ![PQ lock active after veto](docs/screenshots/03-pq-locked.png)
 
-After unpausing, staging healthy v2, waiting out the timelock, and promoting in one tx:
+All four vaults on healthy v2 after a timelocked one-tx promotion. Proposal #3 shows `Aborted`: it was cancelled by the emergency rollback and can never be promoted:
 
 ![All four vaults running v2-healthy](docs/screenshots/01-fleet-healthy-v2.png)
 
 ## Testnet deployment (protocol 30)
 
-Addresses and tx hashes are stored in `deployments/testnet.json`.
+Deployed 2026-12-21 from this repo's current code. Addresses and tx hashes are in `deployments/testnet.json` and `deployments/demo-run.json`.
 
 | Contract | Address | Lane |
 | --- | --- | --- |
-| `beaconsafe` | [`CAK7GQQI2GFZJ23VF5RH4BJMRL2XMZKE5J6TCFAG2PJ3VNEWBIQAADVI`](https://stellar.expert/explorer/testnet/contract/CAK7GQQI2GFZJ23VF5RH4BJMRL2XMZKE5J6TCFAG2PJ3VNEWBIQAADVI) | controller |
-| `canary-01` | [`CBRWTFCGCVVLQ5CHVNVTLUCFHHTILRH4V7QUIA4VC6LP7DSY7AQG5XIZ`](https://stellar.expert/explorer/testnet/contract/CBRWTFCGCVVLQ5CHVNVTLUCFHHTILRH4V7QUIA4VC6LP7DSY7AQG5XIZ) | `canary` |
-| `prod-alpha` | [`CAP4TN4SXWH34HD7TBLCZRY2OPS2TYF2SR2GNRFHD6HJMLDKOMZSXPRL`](https://stellar.expert/explorer/testnet/contract/CAP4TN4SXWH34HD7TBLCZRY2OPS2TYF2SR2GNRFHD6HJMLDKOMZSXPRL) | `stable` |
-| `prod-beta` | [`CCJ4QHWVXRVY5WKZ4H52WPHC2LOJW52HRVFZZ4FV4PHHGWT5P46NT6DL`](https://stellar.expert/explorer/testnet/contract/CCJ4QHWVXRVY5WKZ4H52WPHC2LOJW52HRVFZZ4FV4PHHGWT5P46NT6DL) | `stable` |
-| `prod-gamma` | [`CB5W2KQKEU2T4YIX4L4MKHPX7KZ3SE2B3G3Y54W7OT4ES7AD756TXJWY`](https://stellar.expert/explorer/testnet/contract/CB5W2KQKEU2T4YIX4L4MKHPX7KZ3SE2B3G3Y54W7OT4ES7AD756TXJWY) | `stable` |
+| `beaconsafe` | [`CBD4JOG5TN3WL4MHKK52AZMKEK2XVXR6OFDJHOLGUNBBT6DVHPOYCOYP`](https://stellar.expert/explorer/testnet/contract/CBD4JOG5TN3WL4MHKK52AZMKEK2XVXR6OFDJHOLGUNBBT6DVHPOYCOYP) | controller |
+| `canary-01` | [`CAU22LIMQ246D6SR7AKAWJ6LFYSD4QX2Y3XWB7JTOXX4QVLDW3GEF7S5`](https://stellar.expert/explorer/testnet/contract/CAU22LIMQ246D6SR7AKAWJ6LFYSD4QX2Y3XWB7JTOXX4QVLDW3GEF7S5) | `canary` |
+| `prod-alpha` | [`CA4SIAGL6D277Q656BPR6WN4OSGNPSV646KR2CYD5LI5BYICRSMBIY2A`](https://stellar.expert/explorer/testnet/contract/CA4SIAGL6D277Q656BPR6WN4OSGNPSV646KR2CYD5LI5BYICRSMBIY2A) | `stable` |
+| `prod-beta` | [`CDTTHCUWF5P7EZJHZET6FYXXWTVK5SRJP47K3ONO3FXDIEZPQFAB6H6B`](https://stellar.expert/explorer/testnet/contract/CDTTHCUWF5P7EZJHZET6FYXXWTVK5SRJP47K3ONO3FXDIEZPQFAB6H6B) | `stable` |
+| `prod-gamma` | [`CCIMNLZWJMJ7VKXZ6F3Q2EEIYPBH4L3PXJZ3Q7MNH4SRXNXRCXGI72QN`](https://stellar.expert/explorer/testnet/contract/CCIMNLZWJMJ7VKXZ6F3Q2EEIYPBH4L3PXJZ3Q7MNH4SRXNXRCXGI72QN) | `stable` |
 
 Uploaded WASM hashes:
 
-- `beaconsafe.wasm`: `d28f06491ee7e9273385f999e0be7dab0d5dbc08580205c821275aa5bdec29a7`
+- `beaconsafe.wasm`: `8657127fd49a2890554427ce67f0297e884917c310c2dfeeecc9cae7c480b923`
 - `vault_v1.wasm` (0.25% withdraw fee): `7451c0d97633816d02f9f8a5fc27eb5f9abb0d57543b1ac54c879546b226d796`
 - `vault_v2_healthy.wasm` (0.15% withdraw fee): `80488890cdf7a01c850fe5a700316c412c7e7b22788b1857e8f1783142c473db`
 - `vault_v2_buggy.wasm` (95.00% withdraw fee, `health_check() == false`): `380bf4ebf6989c8149dfdada223259daf1fd0f27c4a323949d3b317d67820640`
 
-Sample transactions from `deployments/demo-run.json` and `deployments/testnet.json`:
+Lifecycle run on this deployment (`npm run demo:cli`, then the `cli` commands `propose-buggy`, `rollback-stable`, `unpause-admin`, `promote`, `propose-healthy`, `promote`):
 
-- Stage `v2-buggy` on `canary` (ledger 6347813): `cd92833e266063481c0362cf624fe165910213c6442b6cb949cb5444590ea3b2`
-- ML-DSA-44 veto & revert `canary` (ledger 6347815): `9664c00b703e21ef9b239a392c011dcdf0a09fb76163dee04979d5c9e88cda9c`
-- `unpause_admin` rejected while `pq_locked`: `Error(Contract, #3)` (`PqLockActive`)
-- ML-DSA-44 unpause with nonce 1 (ledger 6347817): `666168f50a88fd8c2d4cd8cd0a1d328c76e440d5d6fdfa57dfc5cd9c85f6b994`
-- Stage `v2-healthy` on `canary` (ledger 6347818): `bd666ecebd8929b5c7ba19128c3893741afbaf9c86f325dd1b9d6bf04664134e`
-- Early `promote_to_stable` rejected: `Error(Contract, #7)` (`TimelockActive`)
-- Atomic promote to `stable` (ledger 6347826): `00b91e6f9fa7b109137cf3c1c9bbb9c284d1d17e117f6e1a7a2345e69799926b`
-- Emergency rollback of both lanes to v1 (ledger 6347953): `1e499ac413af50f9b8cb3f80186dd635a19d9d26e41a39ef428164ab502c72f1`
+- Stage `v2-buggy` on `canary` only (ledger 6370026): [`342b70296bab072f83588858fb05136719d01b5fd9fbded1866ea98fcd3eabde`](https://stellar.expert/explorer/testnet/tx/342b70296bab072f83588858fb05136719d01b5fd9fbded1866ea98fcd3eabde)
+- ML-DSA-44 guardian veto reverts `canary` and sets `pq_locked` (ledger 6370028): [`fdb49ae415f17938c6b991fed4b049e226d0de6ac69be36eef8a66bff4ddd841`](https://stellar.expert/explorer/testnet/tx/fdb49ae415f17938c6b991fed4b049e226d0de6ac69be36eef8a66bff4ddd841)
+- Ed25519 `unpause_admin` rejected while `pq_locked`: `Error(Contract, #3)` `PqLockActive`
+- ML-DSA-44 guardian unpause (next nonce) (ledger 6370030): [`aff9cc6155e16fe98281ce432be7de430c3334b4d88651416ffffa689d9ced4d`](https://stellar.expert/explorer/testnet/tx/aff9cc6155e16fe98281ce432be7de430c3334b4d88651416ffffa689d9ced4d)
+- Stage `v2-healthy` on `canary` (ledger 6370031): [`1669ee74e604eafa7d7402107fcca12ab5e5a07de9b89e64ed9a7c842a1cc9ad`](https://stellar.expert/explorer/testnet/tx/1669ee74e604eafa7d7402107fcca12ab5e5a07de9b89e64ed9a7c842a1cc9ad)
+- Early `promote_to_stable` rejected: `Error(Contract, #7)` `TimelockActive`
+- Promote to all `stable` vaults in one tx (ledger 6370039): [`c00f7e63928219e2fdc9670e52afca23e03dbeeff0e54d17a4ced9c79a304cda`](https://stellar.expert/explorer/testnet/tx/c00f7e63928219e2fdc9670e52afca23e03dbeeff0e54d17a4ced9c79a304cda)
+- Stage `v2-buggy` on `canary` again (ledger 6370048): [`3fe62ae29a09da1a45df56913be9904983a1b794d608f317263182f0ac10de5c`](https://stellar.expert/explorer/testnet/tx/3fe62ae29a09da1a45df56913be9904983a1b794d608f317263182f0ac10de5c)
+- Emergency rollback of both lanes in one tx (also cancels the staged proposal) (ledger 6370051): [`d955b64242701c74ec17ec2b0e296357976e4a83b2d69be262dedfcd32f44faf`](https://stellar.expert/explorer/testnet/tx/d955b64242701c74ec17ec2b0e296357976e4a83b2d69be262dedfcd32f44faf)
+- Admin unpause after the rollback (ledger 6370054): [`c3d94df4c73d110d30fc0aadebf9a39b8831a7eccb52b247acbd70fba2dc48bc`](https://stellar.expert/explorer/testnet/tx/c3d94df4c73d110d30fc0aadebf9a39b8831a7eccb52b247acbd70fba2dc48bc)
+- Promoting the proposal cancelled by the rollback, after unpause and timelock, is rejected: `Error(Contract, #5)` `InvalidProposalStatus`: the cancelled release can't be promoted
+- Stage `v2-healthy` on `canary` again (ledger 6370064): [`103f1a363dca994441a49f4fa3b5447a1dff60b577159f7f794317f819a808e5`](https://stellar.expert/explorer/testnet/tx/103f1a363dca994441a49f4fa3b5447a1dff60b577159f7f794317f819a808e5)
+- Promote to all `stable` vaults again (fleet left on healthy v2) (ledger 6370073): [`59ec6d364ecdd74c97455b4b81a3f6785220b25b67be039dd73b9ceb5c07f2c0`](https://stellar.expert/explorer/testnet/tx/59ec6d364ecdd74c97455b4b81a3f6785220b25b67be039dd73b9ceb5c07f2c0)
 
 ## Layout
 
-- `contracts/beaconsafe`: controller contract (`soroban-sdk 30.1.0`) and integration tests (`src/test.rs`, using `ml-dsa 0.1.3`)
+- `contracts/beaconsafe`: controller contract (`soroban-sdk 30.1.0`) and tests (`src/test.rs`, using `ml-dsa 0.1.3`)
 - `contracts/vault-v1`, `vault-v2-healthy`, `vault-v2-buggy`: minimal vault contracts storing per-user balances and fee parameters
 - `cli`: TypeScript scripts (`@stellar/stellar-sdk 17.5.0`, `@noble/post-quantum 0.8.0`) and a localhost-only API (`127.0.0.1:4177`)
 - `web`: React + Vite UI that reads Testnet RPC directly when no local signer is present
 - `deployments`: public Testnet manifest and run log
+- `scripts/keys.cjs`, `scripts/extend.cjs`: show and extend the Testnet entries' time-to-live so the demo stays up
 
 ## How to run
 
 Requires Rust (`wasm32v1-none` target) and `stellar-cli` 30.x for building/testing contracts, and Node.js 20+ for `cli` and `web`.
 
-Build and test the contracts:
+Build and test the contracts (first build compiles the Soroban host and can take several minutes):
 
 ```bash
 stellar contract build
@@ -86,7 +148,7 @@ npm run demo
 
 Then open `http://127.0.0.1:5173`.
 
-Deploy a fresh fleet on Testnet and run the full lifecycle script:
+Deploy your own fresh fleet on Testnet and run the full lifecycle script (funds new keys from Friendbot):
 
 ```bash
 npm run deploy --prefix cli
@@ -95,13 +157,15 @@ npm run demo:cli
 
 Generated Testnet keys are saved to `.secrets/testnet-keys.local.json` (gitignored).
 
-## Notes
+## Limits (honest notes)
 
 - The demo vaults track integer balances in contract storage and do not move real SAC tokens.
-- `MIN_DELAY_FLOOR_SECS` is set to `10` (Testnet deployed with `25`) so testing timelock expiry does not take a day. Production deployments should use a much longer delay.
-- Admin is a single Ed25519 address and the guardian is a single ML-DSA-44 key; for real funds put admin behind a multisig/DAO contract and keep the guardian key offline or in a KMS.
+- `MIN_DELAY_FLOOR_SECS` is `10` and the Testnet controller uses `25` seconds so the timelock can be demoed; real deployments should use a day or more.
+- Admin is a single Ed25519 address and the guardian is a single ML-DSA-44 key. For real funds, put the admin behind a multisig/DAO contract and keep the guardian key offline or in a KMS. M-of-N guardians are the next step.
+- The canary signal is a manual `health_check`; an automated invariant watcher that vetoes on its own is not built yet.
 - Unaudited hackathon code for Testnet use.
 
 ## License
 
 MIT
+

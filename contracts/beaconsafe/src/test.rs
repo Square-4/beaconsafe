@@ -48,6 +48,7 @@ fn pq_keypair() -> (SigningKey<MlDsa44>, [u8; 1312]) {
     (kp, pk)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn sign_pq(
     env: &Env,
     kp: &SigningKey<MlDsa44>,
@@ -59,13 +60,17 @@ fn sign_pq(
     ctx: &[u8],
 ) -> BytesN<2420> {
     let msg = build_msg_bytes(contract_id, action, proposal_id, nonce, target_wasm);
-    let sig = kp.expanded_key().sign_deterministic(&msg, ctx).expect("sign ml-dsa-44");
+    let sig = kp
+        .expanded_key()
+        .sign_deterministic(&msg, ctx)
+        .expect("sign ml-dsa-44");
     let enc = sig.encode();
     let mut raw = [0u8; 2420];
     raw.copy_from_slice(enc.as_slice());
     BytesN::from_array(env, &raw)
 }
 
+#[allow(clippy::type_complexity)]
 fn setup<'a>() -> (
     Env,
     BeaconSafeClient<'a>,
@@ -179,11 +184,7 @@ fn full_canary_isolation_pq_veto_timelock_promote_and_rollback() {
     }
 
     // 1. Propose buggy v2 onto CANARY lane ONLY.
-    let prop1 = client.propose_canary_upgrade(
-        &admin,
-        &v2_bad,
-        &String::from_str(&env, "v2-buggy"),
-    );
+    let prop1 = client.propose_canary_upgrade(&admin, &v2_bad, &String::from_str(&env, "v2-buggy"));
     assert_eq!(prop1, 1);
 
     // Canary fails invariant check; ALL 3 production vaults stay untouched on v1!
@@ -197,20 +198,35 @@ fn full_canary_isolation_pq_veto_timelock_promote_and_rollback() {
     }
 
     // 2. Real FIPS 204 ML-DSA-44 post-quantum guardian veto heals canary & locks admin.
-    let veto_sig = sign_pq(&env, &kp, &beacon_id, PQ_ACTION_VETO, prop1, 0, &v1, PQ_CONTEXT);
+    let veto_sig = sign_pq(
+        &env,
+        &kp,
+        &beacon_id,
+        PQ_ACTION_VETO,
+        prop1,
+        0,
+        &v1,
+        PQ_CONTEXT,
+    );
     client.veto_canary_pq(&prop1, &0, &veto_sig);
 
     let st = client.get_state();
     assert!(st.paused);
     assert!(st.pq_locked);
     assert_eq!(st.pq_nonce, 1);
-    assert_eq!(client.get_proposal(&prop1).unwrap().status, ProposalStatus::VetoedByPq);
+    assert_eq!(
+        client.get_proposal(&prop1).unwrap().status,
+        ProposalStatus::VetoedByPq
+    );
     assert_eq!(vault_ver(&env, &canary), 1);
     assert!(vault_healthy(&env, &canary));
     assert_eq!(vault_bal(&env, &canary, &user), 1000);
 
     // 3. Compromised Ed25519 admin CANNOT clear a PQ lock!
-    assert_eq!(client.try_unpause_admin(&admin), Err(Ok(BeaconError::PqLockActive)));
+    assert_eq!(
+        client.try_unpause_admin(&admin),
+        Err(Ok(BeaconError::PqLockActive))
+    );
     assert_eq!(
         client.try_propose_canary_upgrade(&admin, &v2_ok, &String::from_str(&env, "blocked")),
         Err(Ok(BeaconError::Paused))
@@ -221,17 +237,23 @@ fn full_canary_isolation_pq_veto_timelock_promote_and_rollback() {
     assert_eq!(replay, Err(Ok(BeaconError::InvalidNonce)));
 
     // 5. PQ guardian unpauses with fresh nonce 1.
-    let unpause_sig = sign_pq(&env, &kp, &beacon_id, PQ_ACTION_UNPAUSE, 0, 1, &v1, PQ_CONTEXT);
+    let unpause_sig = sign_pq(
+        &env,
+        &kp,
+        &beacon_id,
+        PQ_ACTION_UNPAUSE,
+        0,
+        1,
+        &v1,
+        PQ_CONTEXT,
+    );
     client.unpause_pq(&1, &unpause_sig);
     assert!(!client.get_state().paused);
     assert!(!client.get_state().pq_locked);
 
     // 6. Propose healthy v2 onto canary.
-    let prop2 = client.propose_canary_upgrade(
-        &admin,
-        &v2_ok,
-        &String::from_str(&env, "v2-healthy"),
-    );
+    let prop2 =
+        client.propose_canary_upgrade(&admin, &v2_ok, &String::from_str(&env, "v2-healthy"));
     assert_eq!(vault_ver(&env, &canary), 2);
     assert_eq!(vault_fee(&env, &canary), 15);
     assert!(vault_healthy(&env, &canary));
@@ -247,7 +269,10 @@ fn full_canary_isolation_pq_veto_timelock_promote_and_rollback() {
         li.timestamp += 60;
     });
     client.promote_to_stable(&admin, &prop2);
-    assert_eq!(client.get_proposal(&prop2).unwrap().status, ProposalStatus::Promoted);
+    assert_eq!(
+        client.get_proposal(&prop2).unwrap().status,
+        ProposalStatus::Promoted
+    );
 
     // ALL 3 production vaults atomically switched to v2-healthy with balances preserved!
     let expected_bals = [2500i128, 5000, 10000];
@@ -274,12 +299,331 @@ fn full_canary_isolation_pq_veto_timelock_promote_and_rollback() {
 #[should_panic]
 fn forged_pq_signature_with_wrong_context_traps() {
     let (env, client, beacon_id, admin, _user, kp, v1, _v2_ok, v2_bad, _canary, _prods) = setup();
-    let prop1 = client.propose_canary_upgrade(
-        &admin,
-        &v2_bad,
-        &String::from_str(&env, "v2-buggy"),
-    );
+    let prop1 = client.propose_canary_upgrade(&admin, &v2_bad, &String::from_str(&env, "v2-buggy"));
     // Signed with empty context instead of domain-separated PQ_CONTEXT -> must trap!
     let bad_sig = sign_pq(&env, &kp, &beacon_id, PQ_ACTION_VETO, prop1, 0, &v1, b"");
     client.veto_canary_pq(&prop1, &0, &bad_sig);
+}
+
+// ---------------------------------------------------------------------------
+// Focused safety tests: one rule per test.
+// ---------------------------------------------------------------------------
+
+fn other_pq_keypair() -> SigningKey<MlDsa44> {
+    let seed = [7u8; 32].into();
+    SigningKey::<MlDsa44>::from_seed(&seed)
+}
+
+fn advance(env: &Env, secs: u64) {
+    env.ledger().with_mut(|li| li.timestamp += secs);
+}
+
+#[test]
+#[should_panic]
+fn constructor_rejects_delay_below_floor() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let admin = Address::generate(&env);
+    let (_kp, pk_raw) = pq_keypair();
+    let pk = BytesN::from_array(&env, &pk_raw);
+    let v1 = env.deployer().upload_contract_wasm(VAULT_V1_WASM);
+    // MIN_DELAY_FLOOR_SECS is 10; 5 must be rejected with InvalidDelay.
+    env.register(BeaconSafe, (&admin, 5u64, &v1, &pk));
+}
+
+#[test]
+#[should_panic]
+fn constructor_rejects_delay_above_max() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let admin = Address::generate(&env);
+    let (_kp, pk_raw) = pq_keypair();
+    let pk = BytesN::from_array(&env, &pk_raw);
+    let v1 = env.deployer().upload_contract_wasm(VAULT_V1_WASM);
+    env.register(BeaconSafe, (&admin, crate::MAX_DELAY_SECS + 1, &v1, &pk));
+}
+
+#[test]
+fn non_admin_is_rejected_on_every_admin_entrypoint() {
+    let (env, client, _id, admin, _user, _kp, _v1, v2_ok, _v2_bad, _canary, _prods) = setup();
+    let stranger = Address::generate(&env);
+    let label = String::from_str(&env, "x");
+    let unauthorized = Ok(BeaconError::Unauthorized);
+
+    assert_eq!(
+        client
+            .try_propose_canary_upgrade(&stranger, &v2_ok, &label)
+            .unwrap_err(),
+        unauthorized
+    );
+    let pid = client.propose_canary_upgrade(&admin, &v2_ok, &label);
+    advance(&env, 60);
+    assert_eq!(
+        client.try_promote_to_stable(&stranger, &pid).unwrap_err(),
+        unauthorized
+    );
+    assert_eq!(
+        client
+            .try_admin_rollback_canary(&stranger, &pid)
+            .unwrap_err(),
+        unauthorized
+    );
+    assert_eq!(
+        client.try_emergency_rollback_stable(&stranger).unwrap_err(),
+        unauthorized
+    );
+    assert_eq!(
+        client.try_unpause_admin(&stranger).unwrap_err(),
+        unauthorized
+    );
+    assert_eq!(
+        client
+            .try_deploy_vault(
+                &stranger,
+                &Lane::Stable,
+                &BytesN::from_array(&env, &[9u8; 32]),
+                &String::from_str(&env, "rogue"),
+                &stranger,
+            )
+            .unwrap_err(),
+        unauthorized
+    );
+    // The real admin still can.
+    client.promote_to_stable(&admin, &pid);
+}
+
+#[test]
+fn admin_signature_is_actually_required() {
+    let (env, client, beacon_id, admin, _user, _kp, _v1, v2_ok, _v2_bad, _canary, _prods) = setup();
+    client.propose_canary_upgrade(&admin, &v2_ok, &String::from_str(&env, "v2"));
+    let auths = env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, admin);
+    match &auths[0].1.function {
+        soroban_sdk::testutils::AuthorizedFunction::Contract((contract, func, _)) => {
+            assert_eq!(*contract, beacon_id);
+            assert_eq!(*func, Symbol::new(&env, "propose_canary_upgrade"));
+        }
+        _ => panic!("expected a contract auth"),
+    }
+}
+
+#[test]
+fn proposal_guards_same_hash_and_one_at_a_time() {
+    let (env, client, _id, admin, _user, _kp, v1, v2_ok, v2_bad, _canary, _prods) = setup();
+    assert_eq!(
+        client.try_propose_canary_upgrade(&admin, &v1, &String::from_str(&env, "noop")),
+        Err(Ok(BeaconError::SameWasmHash))
+    );
+    client.propose_canary_upgrade(&admin, &v2_bad, &String::from_str(&env, "first"));
+    assert_eq!(
+        client.try_propose_canary_upgrade(&admin, &v2_ok, &String::from_str(&env, "second")),
+        Err(Ok(BeaconError::ActiveProposalExists))
+    );
+    assert_eq!(
+        client.try_promote_to_stable(&admin, &99),
+        Err(Ok(BeaconError::ProposalNotFound))
+    );
+}
+
+#[test]
+fn timelock_boundary_is_exact() {
+    let (env, client, _id, admin, _user, _kp, _v1, v2_ok, _v2_bad, _canary, prods) = setup();
+    let pid = client.propose_canary_upgrade(&admin, &v2_ok, &String::from_str(&env, "v2"));
+    let eta = client.get_proposal(&pid).unwrap().eta;
+    env.ledger().with_mut(|li| li.timestamp = eta - 1);
+    assert_eq!(
+        client.try_promote_to_stable(&admin, &pid),
+        Err(Ok(BeaconError::TimelockActive))
+    );
+    assert_eq!(vault_ver(&env, &prods[0]), 1);
+    env.ledger().with_mut(|li| li.timestamp = eta);
+    client.promote_to_stable(&admin, &pid);
+    assert_eq!(vault_ver(&env, &prods[0]), 2);
+}
+
+#[test]
+fn veto_rejects_wrong_nonce_before_verifying() {
+    let (env, client, beacon_id, admin, _user, kp, v1, _v2_ok, v2_bad, _canary, _prods) = setup();
+    let pid = client.propose_canary_upgrade(&admin, &v2_bad, &String::from_str(&env, "bad"));
+    let sig = sign_pq(
+        &env,
+        &kp,
+        &beacon_id,
+        PQ_ACTION_VETO,
+        pid,
+        5,
+        &v1,
+        PQ_CONTEXT,
+    );
+    assert_eq!(
+        client.try_veto_canary_pq(&pid, &5, &sig),
+        Err(Ok(BeaconError::InvalidNonce))
+    );
+}
+
+#[test]
+#[should_panic]
+fn veto_signed_for_another_controller_traps() {
+    let (env, client, _beacon_id, admin, _user, kp, v1, _v2_ok, v2_bad, _canary, _prods) = setup();
+    let pid = client.propose_canary_upgrade(&admin, &v2_bad, &String::from_str(&env, "bad"));
+    // A valid guardian signature, but bound to a different controller contract id.
+    let elsewhere = Address::generate(&env);
+    let sig = sign_pq(
+        &env,
+        &kp,
+        &elsewhere,
+        PQ_ACTION_VETO,
+        pid,
+        0,
+        &v1,
+        PQ_CONTEXT,
+    );
+    client.veto_canary_pq(&pid, &0, &sig);
+}
+
+#[test]
+#[should_panic]
+fn veto_signed_by_a_different_key_traps() {
+    let (env, client, beacon_id, admin, _user, _kp, v1, _v2_ok, v2_bad, _canary, _prods) = setup();
+    let pid = client.propose_canary_upgrade(&admin, &v2_bad, &String::from_str(&env, "bad"));
+    let attacker = other_pq_keypair();
+    let sig = sign_pq(
+        &env,
+        &attacker,
+        &beacon_id,
+        PQ_ACTION_VETO,
+        pid,
+        0,
+        &v1,
+        PQ_CONTEXT,
+    );
+    client.veto_canary_pq(&pid, &0, &sig);
+}
+
+#[test]
+#[should_panic]
+fn unpause_signature_cannot_be_replayed_as_a_veto() {
+    let (env, client, beacon_id, admin, _user, kp, v1, _v2_ok, v2_bad, _canary, _prods) = setup();
+    let pid = client.propose_canary_upgrade(&admin, &v2_bad, &String::from_str(&env, "bad"));
+    // Same key, nonce and target, but signed for the UNPAUSE action: the action byte differs.
+    let sig = sign_pq(
+        &env,
+        &kp,
+        &beacon_id,
+        PQ_ACTION_UNPAUSE,
+        pid,
+        0,
+        &v1,
+        PQ_CONTEXT,
+    );
+    client.veto_canary_pq(&pid, &0, &sig);
+}
+
+#[test]
+fn admin_abort_reverts_canary_without_pausing_or_touching_stable() {
+    let (env, client, _id, admin, user, _kp, _v1, v2_ok, v2_bad, canary, prods) = setup();
+    let pid = client.propose_canary_upgrade(&admin, &v2_bad, &String::from_str(&env, "bad"));
+    assert_eq!(vault_fee(&env, &canary), 9500);
+    client.admin_rollback_canary(&admin, &pid);
+
+    assert_eq!(
+        client.get_proposal(&pid).unwrap().status,
+        ProposalStatus::Aborted
+    );
+    assert_eq!(vault_ver(&env, &canary), 1);
+    assert_eq!(vault_bal(&env, &canary, &user), 1000);
+    for p in &prods {
+        assert_eq!(vault_ver(&env, p), 1);
+    }
+    let st = client.get_state();
+    assert!(!st.paused);
+    assert!(!st.pq_locked);
+    assert_eq!(st.active_proposal_id, 0);
+    // An aborted proposal can never be promoted, even after its timelock.
+    advance(&env, 60);
+    assert_eq!(
+        client.try_promote_to_stable(&admin, &pid),
+        Err(Ok(BeaconError::InvalidProposalStatus))
+    );
+    // A new proposal can be staged right away.
+    client.propose_canary_upgrade(&admin, &v2_ok, &String::from_str(&env, "good"));
+}
+
+#[test]
+fn emergency_rollback_needs_a_previous_release() {
+    let (_env, client, _id, admin, _user, _kp, _v1, _v2_ok, _v2_bad, _canary, _prods) = setup();
+    assert_eq!(
+        client.try_emergency_rollback_stable(&admin),
+        Err(Ok(BeaconError::NoRollbackTarget))
+    );
+}
+
+/// Regression: before the fix, a proposal staged on canary stayed `CanaryActive` after an
+/// emergency rollback, so once unpaused the admin could promote the release that had just been
+/// rolled back to every stable vault without it ever being re-tested on canary.
+#[test]
+fn staged_proposal_is_cancelled_by_emergency_rollback() {
+    let (env, client, beacon_id, admin, _user, kp, v1, v2_ok, v2_bad, canary, prods) = setup();
+    let good = client.propose_canary_upgrade(&admin, &v2_ok, &String::from_str(&env, "good"));
+    advance(&env, 60);
+    client.promote_to_stable(&admin, &good);
+
+    let bad = client.propose_canary_upgrade(&admin, &v2_bad, &String::from_str(&env, "bad"));
+    client.emergency_rollback_stable(&admin);
+
+    assert_eq!(
+        client.get_proposal(&bad).unwrap().status,
+        ProposalStatus::Aborted
+    );
+    assert_eq!(vault_ver(&env, &canary), 1);
+
+    client.unpause_admin(&admin);
+    advance(&env, 60);
+    assert_eq!(
+        client.try_promote_to_stable(&admin, &bad),
+        Err(Ok(BeaconError::InvalidProposalStatus))
+    );
+    let sig = sign_pq(
+        &env,
+        &kp,
+        &beacon_id,
+        PQ_ACTION_VETO,
+        bad,
+        0,
+        &v1,
+        PQ_CONTEXT,
+    );
+    assert_eq!(
+        client.try_veto_canary_pq(&bad, &0, &sig),
+        Err(Ok(BeaconError::InvalidProposalStatus))
+    );
+    for p in &prods {
+        assert_eq!(vault_ver(&env, p), 1);
+        assert_eq!(vault_fee(&env, p), 25);
+    }
+}
+
+#[test]
+fn finished_proposals_cannot_be_vetoed() {
+    let (env, client, beacon_id, admin, _user, kp, _v1, v2_ok, _v2_bad, _canary, prods) = setup();
+    let pid = client.propose_canary_upgrade(&admin, &v2_ok, &String::from_str(&env, "good"));
+    advance(&env, 60);
+    client.promote_to_stable(&admin, &pid);
+    let prev = client.get_proposal(&pid).unwrap().prev_stable_wasm;
+    let sig = sign_pq(
+        &env,
+        &kp,
+        &beacon_id,
+        PQ_ACTION_VETO,
+        pid,
+        0,
+        &prev,
+        PQ_CONTEXT,
+    );
+    assert_eq!(
+        client.try_veto_canary_pq(&pid, &0, &sig),
+        Err(Ok(BeaconError::InvalidProposalStatus))
+    );
+    assert_eq!(vault_ver(&env, &prods[0]), 2);
 }

@@ -1,15 +1,15 @@
 {
-  "completedAt": "2026-12-20T10:33:09.950Z",
+  "completedAt": "2026-12-21T17:24:13.768Z",
   "steps": [
     {
       "step": "propose_buggy_canary",
       "proposalId": "1",
       "tx": {
         "label": "propose_canary:buggy",
-        "hash": "cd92833e266063481c0362cf624fe165910213c6442b6cb949cb5444590ea3b2",
-        "ledger": 6347813,
-        "url": "https://stellar.expert/explorer/testnet/tx/cd92833e266063481c0362cf624fe165910213c6442b6cb949cb5444590ea3b2",
-        "timestamp": "2026-12-20T10:32:02.176Z"
+        "hash": "342b70296bab072f83588858fb05136719d01b5fd9fbded1866ea98fcd3eabde",
+        "ledger": 6370026,
+        "url": "https://stellar.expert/explorer/testnet/tx/342b70296bab072f83588858fb05136719d01b5fd9fbded1866ea98fcd3eabde",
+        "timestamp": "2026-12-21T17:23:06.114Z"
       }
     },
     {
@@ -17,10 +17,10 @@
       "proposalId": "1",
       "tx": {
         "label": "veto_canary_pq:p1",
-        "hash": "9664c00b703e21ef9b239a392c011dcdf0a09fb76163dee04979d5c9e88cda9c",
-        "ledger": 6347815,
-        "url": "https://stellar.expert/explorer/testnet/tx/9664c00b703e21ef9b239a392c011dcdf0a09fb76163dee04979d5c9e88cda9c",
-        "timestamp": "2026-12-20T10:32:11.562Z"
+        "hash": "fdb49ae415f17938c6b991fed4b049e226d0de6ac69be36eef8a66bff4ddd841",
+        "ledger": 6370028,
+        "url": "https://stellar.expert/explorer/testnet/tx/fdb49ae415f17938c6b991fed4b049e226d0de6ac69be36eef8a66bff4ddd841",
+        "timestamp": "2026-12-21T17:23:16.372Z"
       }
     },
     {
@@ -32,10 +32,10 @@
       "step": "pq_unpause",
       "tx": {
         "label": "unpause_pq:n1",
-        "hash": "666168f50a88fd8c2d4cd8cd0a1d328c76e440d5d6fdfa57dfc5cd9c85f6b994",
-        "ledger": 6347817,
-        "url": "https://stellar.expert/explorer/testnet/tx/666168f50a88fd8c2d4cd8cd0a1d328c76e440d5d6fdfa57dfc5cd9c85f6b994",
-        "timestamp": "2026-12-20T10:32:22.770Z"
+        "hash": "aff9cc6155e16fe98281ce432be7de430c3334b4d88651416ffffa689d9ced4d",
+        "ledger": 6370030,
+        "url": "https://stellar.expert/explorer/testnet/tx/aff9cc6155e16fe98281ce432be7de430c3334b4d88651416ffffa689d9ced4d",
+        "timestamp": "2026-12-21T17:23:26.109Z"
       }
     },
     {
@@ -43,10 +43,10 @@
       "proposalId": "2",
       "tx": {
         "label": "propose_canary:healthy",
-        "hash": "bd666ecebd8929b5c7ba19128c3893741afbaf9c86f325dd1b9d6bf04664134e",
-        "ledger": 6347818,
-        "url": "https://stellar.expert/explorer/testnet/tx/bd666ecebd8929b5c7ba19128c3893741afbaf9c86f325dd1b9d6bf04664134e",
-        "timestamp": "2026-12-20T10:32:26.010Z"
+        "hash": "1669ee74e604eafa7d7402107fcca12ab5e5a07de9b89e64ed9a7c842a1cc9ad",
+        "ledger": 6370031,
+        "url": "https://stellar.expert/explorer/testnet/tx/1669ee74e604eafa7d7402107fcca12ab5e5a07de9b89e64ed9a7c842a1cc9ad",
+        "timestamp": "2026-12-21T17:23:30.789Z"
       }
     },
     {
@@ -58,10 +58,68 @@
       "proposalId": "2",
       "tx": {
         "label": "promote_to_stable:p2",
-        "hash": "00b91e6f9fa7b109137cf3c1c9bbb9c284d1d17e117f6e1a7a2345e69799926b",
-        "ledger": 6347826,
-        "url": "https://stellar.expert/explorer/testnet/tx/00b91e6f9fa7b109137cf3c1c9bbb9c284d1d17e117f6e1a7a2345e69799926b",
-        "timestamp": "2026-12-20T10:33:07.047Z"
+        "hash": "c00f7e63928219e2fdc9670e52afca23e03dbeeff0e54d17a4ced9c79a304cda",
+        "ledger": 6370039,
+        "url": "https://stellar.expert/explorer/testnet/tx/c00f7e63928219e2fdc9670e52afca23e03dbeeff0e54d17a4ced9c79a304cda",
+        "timestamp": "2026-12-21T17:24:11.163Z"
+      }
+    },
+    {
+      "step": "propose_buggy_canary_again",
+      "proposalId": "3",
+      "tx": {
+        "label": "propose_canary:buggy",
+        "hash": "3fe62ae29a09da1a45df56913be9904983a1b794d608f317263182f0ac10de5c",
+        "ledger": 6370048,
+        "url": "https://stellar.expert/explorer/testnet/tx/3fe62ae29a09da1a45df56913be9904983a1b794d608f317263182f0ac10de5c",
+        "timestamp": "2026-12-21T17:24:56.087Z"
+      }
+    },
+    {
+      "step": "emergency_rollback_stable",
+      "tx": {
+        "label": "emergency_rollback_stable",
+        "hash": "d955b64242701c74ec17ec2b0e296357976e4a83b2d69be262dedfcd32f44faf",
+        "ledger": 6370051,
+        "url": "https://stellar.expert/explorer/testnet/tx/d955b64242701c74ec17ec2b0e296357976e4a83b2d69be262dedfcd32f44faf",
+        "timestamp": "2026-12-21T17:25:11.311Z"
+      }
+    },
+    {
+      "step": "unpause_admin",
+      "tx": {
+        "label": "unpause_admin",
+        "hash": "c3d94df4c73d110d30fc0aadebf9a39b8831a7eccb52b247acbd70fba2dc48bc",
+        "ledger": 6370054,
+        "url": "https://stellar.expert/explorer/testnet/tx/c3d94df4c73d110d30fc0aadebf9a39b8831a7eccb52b247acbd70fba2dc48bc",
+        "timestamp": "2026-12-21T17:25:26.667Z"
+      }
+    },
+    {
+      "step": "cancelled_proposal_promote_rejected",
+      "proposalId": "3",
+      "message": "HostError: Error(Contract, #5)"
+    },
+    {
+      "step": "propose_healthy_canary_again",
+      "proposalId": "4",
+      "tx": {
+        "label": "propose_canary:healthy",
+        "hash": "103f1a363dca994441a49f4fa3b5447a1dff60b577159f7f794317f819a808e5",
+        "ledger": 6370064,
+        "url": "https://stellar.expert/explorer/testnet/tx/103f1a363dca994441a49f4fa3b5447a1dff60b577159f7f794317f819a808e5",
+        "timestamp": "2026-12-21T17:26:15.632Z"
+      }
+    },
+    {
+      "step": "promote_to_stable_again",
+      "proposalId": "4",
+      "tx": {
+        "label": "promote_to_stable:p4",
+        "hash": "59ec6d364ecdd74c97455b4b81a3f6785220b25b67be039dd73b9ceb5c07f2c0",
+        "ledger": 6370073,
+        "url": "https://stellar.expert/explorer/testnet/tx/59ec6d364ecdd74c97455b4b81a3f6785220b25b67be039dd73b9ceb5c07f2c0",
+        "timestamp": "2026-12-21T17:27:00.607Z"
       }
     }
   ]

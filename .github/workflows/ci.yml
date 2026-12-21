@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    name: Contracts (build, test, clippy, fmt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Format check
+        run: cargo fmt --all -- --check
+      - name: Build contract WASMs (the tests load the vault WASMs)
+        run: cargo build --workspace --target wasm32v1-none --release
+      - name: Test (full lifecycle + focused safety tests)
+        run: cargo test --workspace
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  typescript:
+    name: CLI typecheck + web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            cli/package-lock.json
+            web/package-lock.json
+      - run: npm ci --prefix cli --no-audit --no-fund
+      - name: CLI typecheck
+        run: npx --prefix cli tsc -p cli --noEmit
+      - run: npm ci --prefix web --no-audit --no-fund
+      - name: Web build
+        run: npm run build --prefix web

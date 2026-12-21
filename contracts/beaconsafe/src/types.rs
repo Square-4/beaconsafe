@@ -25,6 +25,10 @@ pub enum BeaconError {
     InvalidNonce = 11,
     NoRollbackTarget = 12,
     DuplicateVault = 13,
+    /// The proposal exists but is not the one currently staged on `canary`.
+    NotActiveProposal = 14,
+    /// Caller is not the configured admin.
+    Unauthorized = 15,
 }
 
 #[contracttype]
