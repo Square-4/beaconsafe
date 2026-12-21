@@ -97,7 +97,7 @@ export default function App() {
           <span className="subtitle">CAP-85 canary rollout controller with ML-DSA-44 veto</span>
         </div>
         <div className="header-right">
-          <span className="tag">testnet · p{snap.protocolVersion}</span>
+          <span className="tag">testnet p{snap.protocolVersion}</span>
           <span className="tag">ledger {snap.latestLedger}</span>
           <span className={`tag ${interactive ? 'ok' : ''}`}>
             {interactive ? 'signer connected' : 'read-only'}
@@ -125,7 +125,7 @@ export default function App() {
           {snap.controller.paused && !snap.controller.pqLocked && <span className="tag warn">paused</span>}
           {activeProp && (
             <span className="tag info">
-              proposal #{activeProp.id} · {etaRemaining > 0 ? `eta ${etaRemaining}s` : 'timelock passed'}
+              proposal #{activeProp.id} ({etaRemaining > 0 ? `eta ${etaRemaining}s` : 'timelock passed'})
             </span>
           )}
         </div>
@@ -369,8 +369,8 @@ export default function App() {
       </div>
 
       <footer className="footer">
-        <span>beaconsafe · MIT</span>
-        <span>soroban-sdk 30.1.0 · CAP-85 / CAP-87</span>
+        <span>beaconsafe (MIT)</span>
+        <span>soroban-sdk 30.1.0, CAP-85 / CAP-87</span>
       </footer>
     </div>
   );

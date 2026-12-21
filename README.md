@@ -1,5 +1,7 @@
 # beaconsafe
 
+Live read-only Testnet inspector: https://square-4.github.io/beaconsafe/
+
 Canary rollout controller for Stellar CAP-85 (`ContractExecutable::ExternalRef`) contract fleets, with a timelocked promote step, single-tx rollback, and an ML-DSA-44 (CAP-87) veto key.
 
 CAP-85 lets a contract fleet share one owner-managed WASM hash via `ExternalRef`. Updating that ref upgrades every follower contract on its next call. That is convenient for factory deployments, but a bad release or leaked admin key hits the whole fleet at once.

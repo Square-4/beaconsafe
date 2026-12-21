@@ -112,7 +112,7 @@ async function main() {
     'utf8',
   );
   console.log(`\n[demo] SUCCESS! Full on-chain proof written to ${DEMO_LOG_PATH}`);
-  console.log('[demo] (Optional emergencyRollbackStable left uncalled so live fleet showcases healthy v2.)');
+  console.log('[demo] (Optional emergencyRollbackStable left uncalled so live fleet stays on healthy v2.)');
   void emergencyRollbackStable;
 }
 

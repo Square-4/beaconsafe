@@ -139,23 +139,29 @@ export async function fetchSnapshot(): Promise<{
   interactive: boolean;
   source: 'local-api' | 'direct-rpc';
 }> {
-  try {
-    const resp = await fetch('/api/snapshot');
-    if (resp.ok) {
-      const data = await resp.json();
-      return {
-        snapshot: data.snapshot as FleetSnapshot,
-        interactive: Boolean(data.interactiveSignerReady),
-        source: 'local-api',
-      };
+  const isStaticHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:');
+
+  if (!isStaticHost) {
+    try {
+      const resp = await fetch('/api/snapshot');
+      if (resp.ok) {
+        const data = await resp.json();
+        return {
+          snapshot: data.snapshot as FleetSnapshot,
+          interactive: Boolean(data.interactiveSignerReady),
+          source: 'local-api',
+        };
+      }
+    } catch {
+      // Fall back to direct browser -> Stellar Testnet RPC read-only mode.
     }
-  } catch {
-    // Fall back to direct browser -> Stellar Testnet RPC read-only mode.
   }
 
-  const mResp = await fetch('/testnet.json');
+  const mResp = await fetch('./testnet.json');
   if (!mResp.ok) {
-    throw new Error('Could not reach /api/snapshot or bundled /testnet.json.');
+    throw new Error('Could not reach /api/snapshot or bundled testnet.json.');
   }
   const manifest = (await mResp.json()) as Manifest;
   const srv = new rpc.Server(manifest.rpcUrl, { allowHttp: false });
@@ -265,9 +271,9 @@ export async function fetchSnapshot(): Promise<{
         allStableOnSameVersion: new Set(stableVaults.map((v) => `${v.version}:${v.feeBps}`)).size <= 1,
         maxFeeBpsSeen: Math.max(0, ...vaults.map((v) => v.feeBps)),
         summary: !canaryHealthy && stableHealthy
-          ? 'ALERT: Canary failed invariant check (fee_bps > 500) — Production vaults remain isolated & healthy!'
+          ? 'ALERT: Canary failed invariant check (fee_bps > 500); production vaults remain isolated and healthy.'
           : !stableHealthy
-            ? 'CRITICAL: Production vault failed invariant check — trigger emergency rollback immediately!'
+            ? 'CRITICAL: Production vault failed invariant check; trigger emergency rollback.'
             : 'All canary and production vaults healthy.',
       },
     },
