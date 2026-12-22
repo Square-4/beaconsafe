@@ -2,19 +2,32 @@
 
 [![CI](https://github.com/Square-4/beaconsafe/actions/workflows/ci.yml/badge.svg)](https://github.com/Square-4/beaconsafe/actions/workflows/ci.yml)
 
-**Live read-only Testnet inspector:** https://square-4.github.io/beaconsafe/
+**Test an upgrade on one Stellar contract before it reaches all of them. Undo it in one transaction.**
 
-Canary rollouts for Stellar CAP-85 contract fleets: stage a new release on one contract first, promote it to the whole fleet in one transaction only after a timelock, roll everything back in one transaction, and let an offline post-quantum key (ML-DSA-44, CAP-87) veto a bad release even if the hot admin key is stolen.
+Say you run 200 vaults, one per customer, and they all share the same code. You ship an update with a bug in it. Every vault gets it at once, and there's no quick way back.
+
+beaconsafe sits in front of the upgrade:
+
+1. **One contract gets it first** (the *canary*). The rest stay on the old version (*stable*).
+2. **Then there's a waiting period.** The contract enforces it, so nobody can skip it, including the admin.
+3. **If it looks good, one transaction updates the rest.** Balances stay where they are.
+4. **If it turns out bad later, one transaction puts everyone back** on the previous version.
+
+During the wait, a second key that stays offline can cancel the release and lock everything, even if the admin key has been stolen.
+
+![A bad release with a 95% fee reaches one vault, the other three stay on the good version](docs/screenshots/02-canary-isolated-red.png)
+
+**See it live:** https://square-4.github.io/beaconsafe/ (view only, read straight from Testnet)
 
 ## The problem
 
-CAP-85 (`ContractExecutable::ExternalRef`) lets many contracts run one shared WASM hash that an owner controls. Change that one ref and **every** follower contract runs the new code on its next call.
+CAP-85 (`ContractExecutable::ExternalRef`) lets many contracts run one shared WASM hash that an owner controls. Change that one reference and **every** contract that follows it runs the new code on its next call.
 
-That is great for factories, and dangerous for the same reason:
+That makes upgrades easy, and it makes mistakes just as easy to spread:
 
-- **One bad release breaks the whole fleet in one ledger.** There is no "try it on one contract first".
-- **One stolen admin key can push malicious code to every contract at once.**
-- **No built-in way back.** Undoing a release means knowing and re-setting the previous hash under pressure.
+- **One bad release breaks every contract at once.** There is no "try it on one contract first".
+- **One stolen admin key can push malicious code to all of them.**
+- **There's no built-in way back.** Undoing a release means knowing the previous hash and setting it again under pressure.
 
 ## Who it's for
 
@@ -29,7 +42,7 @@ Teams that deploy **many instances of the same contract** and want to use CAP-85
 
 **How you adopt it:** deploy `beaconsafe` and make it the `ExternalRef` owner of your fleet, instead of a plain admin account. Your follower contracts don't change. Each one is deployed onto either the `canary` or the `stable` tag, and beaconsafe owns those two tags.
 
-**Why a post-quantum guardian:** the guardian is a long-lived key that sits offline for years and is only used in an emergency. Those are exactly the keys most exposed to "record now, forge later" attacks, and since CAP-87 Soroban can verify ML-DSA-44 (FIPS 204) signatures on-chain. A hot Ed25519 admin does the day-to-day work; the cold PQ key can always stop it.
+**Why a post-quantum guardian:** the guardian key may sit offline for years, with its public half on chain the whole time. If quantum computers can one day forge today's signatures, a key like that is an easy target. ML-DSA-44 (FIPS 204) is designed to hold up against them, and since CAP-87 Soroban can verify it on chain. The Ed25519 admin does the day-to-day work, and the guardian can veto any release before it is promoted.
 
 ## How it works
 
@@ -54,10 +67,10 @@ The guardian signs `"BSV1" || action || controller_id || proposal_id || nonce ||
 | Threat | What stops it | Test |
 | --- | --- | --- |
 | Buggy release reaches every contract | Canary lane + timelock + one-tx rollback | `full_canary_isolation_pq_veto_timelock_promote_and_rollback`, `timelock_boundary_is_exact` |
-| Stolen Ed25519 admin key | PQ veto sets `pq_locked`; admin can't unpause or promote | `full_canary_…` (step 3) |
+| Stolen Ed25519 admin key | PQ veto sets `pq_locked`; admin can't unpause or promote | `full_canary_isolation_pq_veto_timelock_promote_and_rollback` (step 3) |
 | Someone other than the admin calls admin functions | `Unauthorized` on every admin entry point, plus `require_auth` | `non_admin_is_rejected_on_every_admin_entrypoint`, `admin_signature_is_actually_required` |
 | Forged or misused guardian signature | ML-DSA-44 verify over a domain-separated, contract-bound message | `veto_signed_by_a_different_key_traps`, `veto_signed_for_another_controller_traps`, `unpause_signature_cannot_be_replayed_as_a_veto`, `forged_pq_signature_with_wrong_context_traps` |
-| Replayed guardian signature | Strict nonce | `veto_rejects_wrong_nonce_before_verifying`, `full_canary_…` (step 4) |
+| Replayed guardian signature | Strict nonce | `veto_rejects_wrong_nonce_before_verifying`, `full_canary_isolation_pq_veto_timelock_promote_and_rollback` (step 4) |
 | A cancelled release promoted later | Only the active proposal can be promoted/vetoed/aborted; emergency rollback cancels it | `staged_proposal_is_cancelled_by_emergency_rollback`, `admin_abort_reverts_canary_without_pausing_or_touching_stable` |
 | Misconfiguration | Delay bounds, same-hash and one-proposal-at-a-time checks | `constructor_rejects_delay_*`, `proposal_guards_same_hash_and_one_at_a_time` |
 
@@ -71,9 +84,7 @@ The guardian signs `"BSV1" || action || controller_id || proposal_id || nonce ||
 
 ## Screenshots
 
-Buggy v2 staged on `canary` only (95.00% fee, health check failed). The three `stable` vaults stay on the current release (0.15%):
-
-![Canary failed while stable lane stayed on v1](docs/screenshots/02-canary-isolated-red.png)
+The one at the top shows buggy v2 staged on `canary` only (95.00% fee, health check failed), while the three `stable` vaults stay on the current release (0.15%).
 
 After the ML-DSA-44 guardian veto: `canary` is reverted, the controller is paused and `pq_locked`, so the Ed25519 admin cannot unpause:
 
