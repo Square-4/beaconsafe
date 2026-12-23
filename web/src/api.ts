@@ -167,54 +167,50 @@ export async function fetchSnapshot(): Promise<{
   const srv = new rpc.Server(manifest.rpcUrl, { allowHttp: false });
   const srcKey = manifest.adminPublicKey || Keypair.random().publicKey();
 
-  const [ledgerInfo, stateRaw, proposalsRaw] = await Promise.all([
+  const userScVal = new Address(manifest.userPublicKey).toScVal();
+  const [ledgerInfo, stateRaw, proposalsRaw, vaults] = await Promise.all([
     srv.getLatestLedger(),
     simRead<Record<string, unknown>>(srv, manifest.beaconsafeId, 'get_state', [], srcKey),
     simRead<Array<Record<string, unknown>>>(srv, manifest.beaconsafeId, 'get_proposals', [], srcKey),
+    Promise.all(
+      manifest.vaults.map(async (v): Promise<VaultLiveState> => {
+        try {
+          const [info, bal] = await Promise.all([
+            simRead<Record<string, unknown>>(srv, v.address, 'info', [], srcKey),
+            simRead<bigint>(srv, v.address, 'balance_of', [userScVal], srcKey),
+          ]);
+          return {
+            name: String(info.name ?? v.name),
+            lane: v.lane,
+            address: v.address,
+            explorerUrl: `${manifest.explorerBase}/contract/${v.address}`,
+            version: Number(info.version ?? 0),
+            feeBps: Number(info.fee_bps ?? 0),
+            healthy: Boolean(info.healthy),
+            totalDeposited: String(info.total_deposited ?? '0'),
+            depositors: Number(info.depositors ?? 0),
+            userBalance: String(bal ?? '0'),
+            initialDeposit: v.initialDeposit,
+          };
+        } catch (err) {
+          return {
+            name: v.name,
+            lane: v.lane,
+            address: v.address,
+            explorerUrl: `${manifest.explorerBase}/contract/${v.address}`,
+            version: 0,
+            feeBps: 0,
+            healthy: false,
+            totalDeposited: '0',
+            depositors: 0,
+            userBalance: '0',
+            initialDeposit: v.initialDeposit,
+            error: err instanceof Error ? err.message : String(err),
+          };
+        }
+      }),
+    ),
   ]);
-
-  const vaults = await Promise.all(
-    manifest.vaults.map(async (v): Promise<VaultLiveState> => {
-      try {
-        const info = await simRead<Record<string, unknown>>(srv, v.address, 'info', [], srcKey);
-        const bal = await simRead<bigint>(
-          srv,
-          v.address,
-          'balance_of',
-          [new Address(manifest.userPublicKey).toScVal()],
-          srcKey,
-        );
-        return {
-          name: String(info.name ?? v.name),
-          lane: v.lane,
-          address: v.address,
-          explorerUrl: `${manifest.explorerBase}/contract/${v.address}`,
-          version: Number(info.version ?? 0),
-          feeBps: Number(info.fee_bps ?? 0),
-          healthy: Boolean(info.healthy),
-          totalDeposited: String(info.total_deposited ?? '0'),
-          depositors: Number(info.depositors ?? 0),
-          userBalance: String(bal ?? '0'),
-          initialDeposit: v.initialDeposit,
-        };
-      } catch (err) {
-        return {
-          name: v.name,
-          lane: v.lane,
-          address: v.address,
-          explorerUrl: `${manifest.explorerBase}/contract/${v.address}`,
-          version: 0,
-          feeBps: 0,
-          healthy: false,
-          totalDeposited: '0',
-          depositors: 0,
-          userBalance: '0',
-          initialDeposit: v.initialDeposit,
-          error: err instanceof Error ? err.message : String(err),
-        };
-      }
-    }),
-  );
 
   const canaryWasm = bytesHex(stateRaw.canary_wasm);
   const stableWasm = bytesHex(stateRaw.stable_wasm);
