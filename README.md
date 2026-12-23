@@ -19,6 +19,36 @@ During the wait, a second key that stays offline can cancel the release and lock
 
 **See it live:** https://square-4.github.io/beaconsafe/ (view only, read straight from Testnet)
 
+## How to run
+
+**The full demo, on your own fleet.** Needs Node.js 20 or newer and nothing else: the built contracts are in `deployments/wasm`, and new Testnet keys are funded from Friendbot.
+
+```bash
+git clone https://github.com/Square-4/beaconsafe && cd beaconsafe
+npm install --prefix cli
+npm run deploy
+npm run demo:cli
+```
+
+`deploy` puts a controller and four vaults on Testnet. `demo:cli` then stages a bad release on the canary, vetoes it, shows that the admin key can't undo the veto, promotes a good release after the timelock, and rolls every vault back in one transaction. It takes about five minutes and stops with an error if any step ends differently than it should. Keys go to `.secrets/` (gitignored), and `deployments/testnet.json` now describes your fleet (`git checkout deployments` brings ours back).
+
+**The page:**
+
+```bash
+npm install --prefix web
+npm run demo
+```
+
+Then open `http://127.0.0.1:5173`. After `npm run deploy` it controls your own fleet. Without it, it shows ours, view only.
+
+**The contracts.** Needs Rust with the `wasm32v1-none` target and `stellar-cli` 30.x. The first build compiles the Soroban host and can take several minutes.
+
+```bash
+stellar contract build
+cargo test --workspace
+node scripts/copy-wasm.mjs   # only if you changed a contract: `deploy` uses the copies in deployments/wasm
+```
+
 ## The problem
 
 CAP-85 (`ContractExecutable::ExternalRef`) lets many contracts run one shared WASM hash that an owner controls. Change that one reference and **every** contract that follows it runs the new code on its next call.
@@ -80,7 +110,7 @@ The guardian signs `"BSV1" || action || controller_id || proposal_id || nonce ||
 
 1. Open the [live inspector](https://square-4.github.io/beaconsafe/): it reads the controller and all four vaults straight from Testnet RPC.
 2. Click any transaction hash below to see it on stellar.expert.
-3. Run the tests (see "How to run"): they replay the whole lifecycle against the real vault WASMs, including a real ML-DSA-44 signature.
+3. Run the full demo on a fleet of your own, or the tests (see [How to run](#how-to-run)): they replay the whole lifecycle against the real vault WASMs, including a real ML-DSA-44 signature.
 
 ## Screenshots
 
@@ -137,36 +167,6 @@ Lifecycle run on this deployment (`npm run demo:cli`, then the `cli` commands `p
 - `web`: React + Vite UI that reads Testnet RPC directly when no local signer is present
 - `deployments`: public Testnet manifest and run log
 - `scripts/keys.cjs`, `scripts/extend.cjs`: show and extend the Testnet entries' time-to-live so the demo stays up
-
-## How to run
-
-Requires Rust (`wasm32v1-none` target) and `stellar-cli` 30.x for building/testing contracts, and Node.js 20+ for `cli` and `web`.
-
-Build and test the contracts (first build compiles the Soroban host and can take several minutes):
-
-```bash
-stellar contract build
-cargo test --workspace
-```
-
-Open the web UI against the existing Testnet deployment (read-only if `.secrets/testnet-keys.local.json` does not exist):
-
-```bash
-npm install --prefix cli
-npm install --prefix web
-npm run demo
-```
-
-Then open `http://127.0.0.1:5173`.
-
-Deploy your own fresh fleet on Testnet and run the full lifecycle script (funds new keys from Friendbot):
-
-```bash
-npm run deploy --prefix cli
-npm run demo:cli
-```
-
-Generated Testnet keys are saved to `.secrets/testnet-keys.local.json` (gitignored).
 
 ## Limits (honest notes)
 

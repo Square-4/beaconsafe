@@ -8,6 +8,7 @@ import {
   promoteToStable,
   proposeUpgrade,
   tryAdminUnpauseExpectingReject,
+  unpauseAdmin,
 } from './actions.js';
 import { sleep } from './stellar.js';
 
@@ -35,11 +36,11 @@ async function main() {
     console.log('[demo] Note: run against a freshly deployed Testnet fleet for clean step numbering.');
   }
 
-  console.log('\n[demo] Step 1: Proposing v2-buggy (95% fee regression) onto CANARY lane ONLY...');
+  console.log('\n[demo] Step 1: Proposing v2-buggy (95% fee regression) onto the canary lane only...');
   const p1 = await proposeUpgrade('buggy');
   steps.push({ step: 'propose_buggy_canary', proposalId: p1.proposalId, tx: p1.record });
   const afterBuggy = await getFleetSnapshot();
-  printFleet('1. After Buggy v2 on Canary (Prod Isolated!)', afterBuggy);
+  printFleet('1. Buggy v2 on canary, the stable vaults did not change', afterBuggy);
 
   if (afterBuggy.smokeCheck.canaryHealthy) {
     throw new Error('Expected canary to fail health check on v2-buggy!');
@@ -48,25 +49,25 @@ async function main() {
     throw new Error('Production vaults should remain healthy during canary failure!');
   }
 
-  console.log('\n[demo] Step 2: Relaying FIPS 204 ML-DSA-44 Post-Quantum Guardian Veto (CAP-87)...');
+  console.log('\n[demo] Step 2: The guardian vetoes it with an ML-DSA-44 signature (CAP-87)...');
   const vetoTx = await pqVetoCanary(p1.proposalId);
   steps.push({ step: 'pq_veto_and_rollback', proposalId: p1.proposalId, tx: vetoTx });
   const afterVeto = await getFleetSnapshot();
-  printFleet('2. After PQ Guardian Veto (Canary Healed + PQ Locked!)', afterVeto);
+  printFleet('2. After the veto: canary is back on v1, the controller is locked', afterVeto);
 
-  console.log('\n[demo] Step 3: Proving compromised Ed25519 admin CANNOT override PQ lock...');
+  console.log('\n[demo] Step 3: The admin key tries to unlock it...');
   const adminAttempt = await tryAdminUnpauseExpectingReject();
   console.log(`  admin unpause rejected = ${adminAttempt.rejected} (${adminAttempt.message.slice(0, 120)})`);
   steps.push({ step: 'admin_unpause_blocked', ...adminAttempt });
-  if (!adminAttempt.rejected) {
-    throw new Error('Expected unpause_admin to be rejected while pq_locked == true!');
+  if (!adminAttempt.message.includes('Error(Contract, #3)')) {
+    throw new Error('Expected unpause_admin to be rejected with PqLockActive!');
   }
 
-  console.log('\n[demo] Step 4: Post-quantum guardian unpauses with fresh ML-DSA-44 nonce...');
+  console.log('\n[demo] Step 4: The guardian unlocks it with a new signature...');
   const unpauseTx = await pqUnpause();
   steps.push({ step: 'pq_unpause', tx: unpauseTx });
 
-  console.log('\n[demo] Step 5: Proposing v2-healthy (0.15% lower fee) onto CANARY lane...');
+  console.log('\n[demo] Step 5: Proposing v2-healthy (0.15% lower fee) onto the canary lane...');
   const p2 = await proposeUpgrade('healthy');
   steps.push({ step: 'propose_healthy_canary', proposalId: p2.proposalId, tx: p2.record });
   const afterHealthy = await getFleetSnapshot();
@@ -76,13 +77,13 @@ async function main() {
   if (activeProp) {
     const waitSecs = Math.max(0, activeProp.eta - afterHealthy.latestLedgerCloseTime + 6);
     if (waitSecs > 0) {
-      console.log(`\n[demo] Step 6: Verifying on-chain timelock rejects early promote, then waiting ${waitSecs}s...`);
+      console.log(`\n[demo] Step 6: Promoting too early is rejected. Then waiting ${waitSecs}s for the timelock...`);
       try {
         await promoteToStable(p2.proposalId);
         throw new Error('Early promote should have failed while timelock active!');
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        if (msg.includes('should have failed')) throw e;
+        if (!msg.includes('Error(Contract, #7)')) throw e; // TimelockActive
         console.log(`  early promote rejected as expected: ${msg.slice(0, 120)}`);
         steps.push({ step: 'early_promote_rejected', message: msg.slice(0, 200) });
       }
@@ -90,11 +91,11 @@ async function main() {
     }
   }
 
-  console.log('\n[demo] Step 7: Atomic 1-tx promotion of ALL 3 production vaults to v2-healthy...');
+  console.log('\n[demo] Step 7: One transaction moves all 3 stable vaults to v2-healthy...');
   const promoteTx = await promoteToStable(p2.proposalId);
   steps.push({ step: 'promote_to_stable', proposalId: p2.proposalId, tx: promoteTx });
   const afterPromote = await getFleetSnapshot();
-  printFleet('4. After Atomic Fleet Promotion (ALL 4 Vaults v2, Balances Intact!)', afterPromote);
+  printFleet('4. All 4 vaults on v2, balances unchanged', afterPromote);
 
   // Check balances match initial deposits.
   for (const v of afterPromote.vaults) {
@@ -106,14 +107,26 @@ async function main() {
     }
   }
 
+  console.log('\n[demo] Step 8: Say v2 turns out bad after all. One transaction puts every vault back on v1...');
+  const rollbackTx = await emergencyRollbackStable();
+  steps.push({ step: 'emergency_rollback_stable', tx: rollbackTx });
+  const afterRollback = await getFleetSnapshot();
+  printFleet('5. All 4 vaults back on v1, balances unchanged', afterRollback);
+  for (const v of afterRollback.vaults) {
+    if (v.version !== 1 || v.feeBps !== 25 || !v.healthy || v.userBalance !== v.initialDeposit) {
+      throw new Error(`Unexpected state on ${v.name} after the rollback: v${v.version} fee=${v.feeBps} bal=${v.userBalance}`);
+    }
+  }
+  if (!afterRollback.controller.paused) throw new Error('A rollback should pause new releases until someone has looked at it!');
+  steps.push({ step: 'unpause_admin', tx: await unpauseAdmin() });
+
   fs.writeFileSync(
     DEMO_LOG_PATH,
     JSON.stringify({ completedAt: new Date().toISOString(), steps }, null, 2) + '\n',
     'utf8',
   );
-  console.log(`\n[demo] SUCCESS! Full on-chain proof written to ${DEMO_LOG_PATH}`);
-  console.log('[demo] (Optional emergencyRollbackStable left uncalled so live fleet stays on healthy v2.)');
-  void emergencyRollbackStable;
+  console.log(`\n[demo] Every step ended as expected. Transactions are in ${DEMO_LOG_PATH}`);
+  console.log('[demo] See your fleet: npm install --prefix web, then npm run demo');
 }
 
 main().catch((err) => {

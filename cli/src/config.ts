@@ -7,7 +7,8 @@ export const REPO_ROOT = path.resolve(__dirname, '../..');
 export const DEPLOYMENT_PATH = path.join(REPO_ROOT, 'deployments', 'testnet.json');
 export const DEMO_LOG_PATH = path.join(REPO_ROOT, 'deployments', 'demo-run.json');
 export const SECRETS_PATH = path.join(REPO_ROOT, '.secrets', 'testnet-keys.local.json');
-export const WASM_DIR = path.join(REPO_ROOT, 'target', 'wasm32v1-none', 'release');
+// Committed, so a demo run needs no Rust. After changing a contract: scripts/copy-wasm.mjs
+export const WASM_DIR = path.join(REPO_ROOT, 'deployments', 'wasm');
 
 export const RPC_URL = process.env.STELLAR_RPC_URL ?? 'https://soroban-testnet.stellar.org';
 export const FRIENDBOT_URL = 'https://friendbot.stellar.org';
