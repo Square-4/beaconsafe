@@ -21,7 +21,7 @@ During the wait, a second key that stays offline can cancel the release and lock
 
 ## How to run
 
-**The full demo, on your own fleet.** Needs Node.js 20 or newer and nothing else: the built contracts are in `deployments/wasm`, and new Testnet keys are funded from Friendbot.
+**The full demo, on your own fleet.** Needs Node.js 22.12 or newer and nothing else: the built contracts are in `deployments/wasm`, and new Testnet keys are funded from Friendbot.
 
 ```bash
 git clone https://github.com/Square-4/beaconsafe && cd beaconsafe
@@ -170,7 +170,7 @@ Lifecycle run on this deployment (`npm run demo:cli`, then the `cli` commands `p
 
 ## Limits (honest notes)
 
-- The demo vaults track integer balances in contract storage and do not move real SAC tokens.
+- The demo vaults track integer balances in contract storage and do not move real SAC tokens. Their depositor counter counts someone who empties a balance and comes back as a new depositor.
 - `MIN_DELAY_FLOOR_SECS` is `10` and the Testnet controller uses `25` seconds so the timelock can be demoed; real deployments should use a day or more.
 - Admin is a single Ed25519 address and the guardian is a single ML-DSA-44 key. For real funds, put the admin behind a multisig/DAO contract and keep the guardian key offline or in a KMS. M-of-N guardians are the next step.
 - The canary signal is a manual `health_check`; an automated invariant watcher that vetoes on its own is not built yet.

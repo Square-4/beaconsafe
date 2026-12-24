@@ -8,6 +8,7 @@ import {
 } from './config.js';
 import { hexToBytes, signUnpause, signVeto } from './pq.js';
 import {
+  ContractCallError,
   explorerContractUrl,
   invokeWrite,
   normalizeBytesHex,
@@ -136,6 +137,8 @@ export async function getFleetSnapshot(): Promise<FleetSnapshot> {
           initialDeposit: v.initialDeposit,
         };
       } catch (err) {
+        // No answer from the network says nothing about the vault's health.
+        if (!(err instanceof ContractCallError)) throw err;
         return {
           name: v.name,
           lane: v.lane,
@@ -148,7 +151,7 @@ export async function getFleetSnapshot(): Promise<FleetSnapshot> {
           depositors: 0,
           userBalance: '0',
           initialDeposit: v.initialDeposit,
-          error: err instanceof Error ? err.message : String(err),
+          error: err.message,
         };
       }
     }),
@@ -216,6 +219,15 @@ export async function getFleetSnapshot(): Promise<FleetSnapshot> {
       summary,
     },
   };
+}
+
+/** True if the local keys belong to the fleet in deployments/testnet.json. */
+export function signerReady(): boolean {
+  try {
+    return Keypair.fromSecret(loadSecrets().adminSecret).publicKey() === loadDeployment().adminPublicKey;
+  } catch {
+    return false;
+  }
 }
 
 export async function proposeUpgrade(variant: 'buggy' | 'healthy'): Promise<{ proposalId: string; record: TxRecord }> {

@@ -12,6 +12,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [stale, setStale] = useState<string | null>(null);
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
 
   const load = useCallback(async (quiet = false) => {
@@ -20,8 +21,9 @@ export default function App() {
       const res = await fetchSnapshot();
       setSnap(res.snapshot);
       setInteractive(res.interactive);
+      setStale(null);
     } catch (err) {
-      setNotice({ kind: 'err', text: err instanceof Error ? err.message : String(err) });
+      setStale(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -43,6 +45,7 @@ export default function App() {
     try {
       const next = await runAction(action, body);
       setSnap(next);
+      setStale(null);
       setNotice({ kind: 'ok', text: `${label} confirmed at ledger ${next.latestLedger}` });
     } catch (err) {
       setNotice({ kind: 'err', text: `${label} failed: ${err instanceof Error ? err.message : String(err)}` });
@@ -66,7 +69,7 @@ export default function App() {
     return (
       <div className="page">
         <div className="status-strip err">
-          <span>{notice?.text ?? 'Could not load deployment manifest.'}</span>
+          <span>Could not load the fleet: {stale ?? 'no answer from Testnet'}</span>
           <button className="btn" onClick={() => void load()}>
             Retry
           </button>
@@ -111,18 +114,23 @@ export default function App() {
       <div className={`status-strip ${statusTone}`}>
         <span>
           {!snap.smokeCheck.canaryHealthy && snap.smokeCheck.stableHealthy
-            ? 'canary failed health check (fee_bps > 500); stable lane isolated'
+            ? `canary ${snap.vaults.some((v) => v.error) ? 'does not work any more' : 'failed health check (fee_bps > 500)'}; stable lane isolated`
             : !snap.smokeCheck.stableHealthy
               ? 'stable lane failed health check; rollback recommended'
               : snap.controller.pqLocked
                 ? 'controller paused under ML-DSA-44 lock; Ed25519 admin cannot unpause'
                 : snap.controller.paused
-                  ? 'controller paused by admin'
+                  ? 'new releases are paused'
                   : 'all lanes healthy'}
         </span>
         <div className="status-flags">
           {snap.controller.pqLocked && <span className="tag err">pq_locked</span>}
           {snap.controller.paused && !snap.controller.pqLocked && <span className="tag warn">paused</span>}
+          {stale && (
+            <span className="tag warn" title={stale}>
+              can't refresh, showing ledger {snap.latestLedger}
+            </span>
+          )}
           {activeProp && (
             <span className="tag info">
               proposal #{activeProp.id} ({etaRemaining > 0 ? `eta ${etaRemaining}s` : 'timelock passed'})
@@ -264,15 +272,15 @@ export default function App() {
                       {short(v.address, 8, 6)}
                     </a>
                   </td>
-                  <td className="num mono">v{v.version}</td>
+                  <td className="num mono">{v.error ? '?' : `v${v.version}`}</td>
                   <td
                     className="num mono"
                     style={{ color: v.feeBps > 500 ? 'var(--err)' : 'var(--ink)', fontWeight: v.feeBps > 500 ? 600 : 400 }}
                   >
-                    {(v.feeBps / 100).toFixed(2)}%
+                    {v.error ? '?' : `${(v.feeBps / 100).toFixed(2)}%`}
                   </td>
                   <td className="num mono" style={{ color: balOk ? 'var(--ink)' : 'var(--err)' }}>
-                    {v.userBalance}
+                    {v.error ? '?' : v.userBalance}
                   </td>
                   <td>
                     <span className={`tag ${v.healthy ? 'ok' : 'err'}`}>

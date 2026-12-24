@@ -64,6 +64,9 @@ async function pollTx(hash: string): Promise<rpc.Api.GetSuccessfulTransactionRes
   throw new Error(`Timed out waiting for transaction ${hash}`);
 }
 
+/** The contract itself failed, as opposed to the network not answering. */
+export class ContractCallError extends Error {}
+
 export async function sendPreparedTx(
   tx: ReturnType<TransactionBuilder['build']>,
   signer: Keypair,
@@ -71,7 +74,12 @@ export async function sendPreparedTx(
 ): Promise<{ result: rpc.Api.GetSuccessfulTransactionResponse; record: TxRecord }> {
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(signer);
-  const sent = await server.sendTransaction(prepared);
+  let sent = await server.sendTransaction(prepared);
+  for (let i = 0; sent.status === 'TRY_AGAIN_LATER' && i < 5; i++) {
+    await sleep(3000);
+    sent = await server.sendTransaction(prepared);
+  }
+  if (sent.status === 'TRY_AGAIN_LATER') throw new Error(`Testnet is too busy for ${label}, try again`);
   if (sent.status === 'ERROR') {
     throw new Error(`RPC rejected ${label}: ${JSON.stringify(sent.errorResult?.toXDR('base64') ?? sent)}`);
   }
@@ -187,9 +195,10 @@ export async function simulateRead<T = unknown>(
     .setTimeout(30)
     .build();
 
-  const sim = await server.simulateTransaction(tx);
+  // Reading twice is harmless, so one lost answer doesn't have to end a demo.
+  const sim = await server.simulateTransaction(tx).catch(() => sleep(2000).then(() => server.simulateTransaction(tx)));
   if (rpc.Api.isSimulationError(sim)) {
-    throw new Error(`Simulation failed for ${contractId}.${method}: ${sim.error}`);
+    throw new ContractCallError(`Simulation failed for ${contractId}.${method}: ${sim.error}`);
   }
   if (!sim.result?.retval) {
     return null as T;

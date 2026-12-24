@@ -112,6 +112,9 @@ function normalizeStatus(raw: unknown): string {
   return String(raw);
 }
 
+/** The contract itself failed, as opposed to the network not answering. */
+class ContractCallError extends Error {}
+
 async function simRead<T>(
   srv: rpc.Server,
   contractId: string,
@@ -129,10 +132,15 @@ async function simRead<T>(
     .build();
   const sim = await srv.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) {
-    throw new Error(sim.error);
+    throw new ContractCallError(sim.error);
   }
   return (sim.result?.retval ? scValToNative(sim.result.retval) : null) as T;
 }
+
+/** Set once the local server has answered. From then on its fleet is the one to
+ *  show, and never the bundled one, which may be a different fleet. */
+let hasLocalApi = false;
+const NO_SERVER = 'the local server does not answer, is npm run demo still running?';
 
 export async function fetchSnapshot(): Promise<{
   snapshot: FleetSnapshot;
@@ -144,19 +152,20 @@ export async function fetchSnapshot(): Promise<{
     (window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:');
 
   if (!isStaticHost) {
-    try {
-      const resp = await fetch('/api/snapshot');
-      if (resp.ok) {
-        const data = await resp.json();
-        return {
-          snapshot: data.snapshot as FleetSnapshot,
-          interactive: Boolean(data.interactiveSignerReady),
-          source: 'local-api',
-        };
-      }
-    } catch {
-      // Fall back to direct browser -> Stellar Testnet RPC read-only mode.
+    // Anything but JSON means there is no local server behind the page.
+    const data = await fetch('/api/snapshot')
+      .then((resp) => resp.json())
+      .catch(() => null);
+    if (data?.snapshot) {
+      hasLocalApi = true;
+      return {
+        snapshot: data.snapshot as FleetSnapshot,
+        interactive: Boolean(data.interactiveSignerReady),
+        source: 'local-api',
+      };
     }
+    if (data?.error) hasLocalApi = true;
+    if (hasLocalApi) throw new Error(data?.error ?? NO_SERVER);
   }
 
   const mResp = await fetch('./testnet.json');
@@ -193,6 +202,8 @@ export async function fetchSnapshot(): Promise<{
             initialDeposit: v.initialDeposit,
           };
         } catch (err) {
+          // No answer from the network says nothing about the vault's health.
+          if (!(err instanceof ContractCallError)) throw err;
           return {
             name: v.name,
             lane: v.lane,
@@ -205,7 +216,7 @@ export async function fetchSnapshot(): Promise<{
             depositors: 0,
             userBalance: '0',
             initialDeposit: v.initialDeposit,
-            error: err instanceof Error ? err.message : String(err),
+            error: err.message,
           };
         }
       }),
@@ -282,7 +293,7 @@ export async function runAction(action: string, body: Record<string, unknown> = 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const data = await resp.json();
+  const data = await resp.json().catch(() => ({ error: NO_SERVER }));
   if (!resp.ok || !data.ok) {
     throw new Error(data.error ?? `Action ${action} failed (${resp.status})`);
   }

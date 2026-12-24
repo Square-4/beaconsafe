@@ -12,6 +12,12 @@ const api = spawn(npmBin, ['run', 'server', '--prefix', 'cli'], {
   shell: isWin,
 });
 
+// Wait for the local server, or the page would first show the bundled fleet.
+for (let i = 0; i < 60; i++) {
+  if (await fetch('http://127.0.0.1:4177/api/health').then((r) => r.ok, () => false)) break;
+  await new Promise((r) => setTimeout(r, 500));
+}
+
 const web = spawn(npmBin, ['run', 'dev', '--prefix', 'web'], {
   cwd: root,
   stdio: 'inherit',

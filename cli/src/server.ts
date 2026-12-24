@@ -1,6 +1,4 @@
 import http from 'node:http';
-import fs from 'node:fs';
-import { SECRETS_PATH } from './config.js';
 import {
   adminAbortCanary,
   emergencyRollbackStable,
@@ -9,6 +7,7 @@ import {
   pqVetoCanary,
   promoteToStable,
   proposeUpgrade,
+  signerReady,
   unpauseAdmin,
 } from './actions.js';
 
@@ -35,8 +34,26 @@ async function readBody(req: http.IncomingMessage): Promise<Record<string, unkno
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
+/** This server signs with the local keys, so other websites open in the same
+ *  browser must not reach it: only our own page, and only by a local name. */
+function isLocalPage(req: http.IncomingMessage): boolean {
+  const local = (origin: string) => {
+    try {
+      return ['127.0.0.1', 'localhost'].includes(new URL(origin).hostname);
+    } catch {
+      return false;
+    }
+  };
+  const { host, origin } = req.headers;
+  return local(`http://${host}`) && (origin === undefined || local(origin));
+}
+
 const server = http.createServer(async (req, res) => {
   const url = req.url ?? '/';
+  if (!isLocalPage(req)) {
+    sendJson(res, 403, { ok: false, error: 'Only the local page may use this server' });
+    return;
+  }
   if (req.method === 'OPTIONS') {
     sendJson(res, 204, {});
     return;
@@ -44,13 +61,13 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === 'GET' && url === '/api/health') {
-      sendJson(res, 200, { ok: true, interactiveSignerReady: fs.existsSync(SECRETS_PATH) });
+      sendJson(res, 200, { ok: true, interactiveSignerReady: signerReady() });
       return;
     }
 
     if (req.method === 'GET' && url === '/api/snapshot') {
       const snapshot = await getFleetSnapshot();
-      sendJson(res, 200, { interactiveSignerReady: fs.existsSync(SECRETS_PATH), snapshot });
+      sendJson(res, 200, { interactiveSignerReady: signerReady(), snapshot });
       return;
     }
 
@@ -102,5 +119,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`[server] BeaconSafe local control API listening at http://${HOST}:${PORT}`);
-  console.log(`[server] Interactive Testnet signer ready: ${fs.existsSync(SECRETS_PATH)}`);
+  console.log(`[server] Interactive Testnet signer ready: ${signerReady()}`);
 });
