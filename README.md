@@ -17,7 +17,25 @@ During the wait, a second key that stays offline can cancel the release and lock
 
 ![A bad release with a 95% fee reaches one vault, the other three stay on the good version](docs/screenshots/02-canary-isolated-red.png)
 
-**See it live:** https://square-4.github.io/beaconsafe/ (view only, read straight from Testnet)
+**Try it in your browser, no wallet needed: https://square-4.github.io/beaconsafe/**
+
+It puts a controller and four vaults of your own on Testnet in under a minute. Then you release a bad update, stop it, release a good one, and undo that too. The keys are made in the tab. Below that you see our published vaults, view only.
+
+## For judges
+
+Two quick ways to check that it works:
+
+- **In the browser, no install:** open the [live page](https://square-4.github.io/beaconsafe/), press **Get my own vaults** and go through the eight steps. Each one links to its transaction or names the contract error that refused it. After that you can press everything yourself and try to break it.
+- **On your machine:** the [full demo](#how-to-run) puts a new fleet on Testnet and takes about five minutes. A bad release reaches one vault and is vetoed, a good one reaches all four, and one transaction rolls everything back. It stops if any step ends differently than it should.
+
+Where to look for each part of the score:
+
+| | |
+|---|---|
+| **Working product** | [A whole run on Testnet](#testnet-deployment-protocol-30) with its transactions, including the steps the contract refused |
+| **Innovation** | [How it works](#how-it-works): a test lane and a waiting period on top of CAP-85, with a post-quantum key that can stop a release |
+| **Market fit** | [Who it's for](#who-its-for), and what goes wrong without it in [The problem](#the-problem) |
+| **Code quality** | [Which test covers which threat](#security-model), and [what it doesn't do](#limits-honest-notes) |
 
 ## How to run
 
@@ -39,7 +57,12 @@ npm install --prefix web
 npm run demo
 ```
 
-Then open `http://127.0.0.1:5173`. After `npm run deploy` it controls your own fleet. Without it, it shows ours, view only.
+Then open `http://127.0.0.1:5173`. After `npm run deploy` it controls that fleet. Without it, it's the same page as the live one.
+
+```bash
+npm run build --prefix web
+npm run test:page            # clicks through all eight steps in a real browser, on Testnet (needs Edge or Chrome)
+```
 
 **The contracts.** Needs Rust with the `wasm32v1-none` target and `stellar-cli` 30.x. The first build compiles the Soroban host and can take several minutes.
 
@@ -108,8 +131,8 @@ The guardian signs `"BSV1" || action || controller_id || proposal_id || nonce ||
 
 ## Verify it in 5 minutes
 
-1. Open the [live inspector](https://square-4.github.io/beaconsafe/): it reads the controller and all four vaults straight from Testnet RPC.
-2. Click any transaction hash below to see it on stellar.expert.
+1. Open the [live page](https://square-4.github.io/beaconsafe/), press **Get my own vaults** and go through the eight steps on your own fleet.
+2. Click any transaction hash below to see our published run on stellar.expert.
 3. Run the full demo on a fleet of your own, or the tests (see [How to run](#how-to-run)): they replay the whole lifecycle against the real vault WASMs, including a real ML-DSA-44 signature.
 
 ## Screenshots
@@ -164,8 +187,9 @@ Lifecycle run on this deployment (`npm run demo:cli`, then the `cli` commands `p
 - `contracts/beaconsafe`: controller contract (`soroban-sdk 30.1.0`) and tests (`src/test.rs`, using `ml-dsa 0.1.3`)
 - `contracts/vault-v1`, `vault-v2-healthy`, `vault-v2-buggy`: minimal vault contracts storing per-user balances and fee parameters
 - `cli`: TypeScript scripts (`@stellar/stellar-sdk 17.5.0`, `@noble/post-quantum 0.8.0`) and a localhost-only API (`127.0.0.1:4177`)
-- `web`: React + Vite UI that reads Testnet RPC directly when no local signer is present
+- `web`: the page (React + Vite). `src/own.ts` opens and runs a visitor's own fleet in the browser, `src/TryIt.tsx` has the eight steps. It signs guardian messages with the CLI's `pq.ts`
 - `deployments`: public Testnet manifest and run log
+- `scripts/page-test.mjs`: clicks through the page in a real browser, on Testnet
 - `scripts/keys.cjs`, `scripts/extend.cjs`: show and extend the Testnet entries' time-to-live so the demo stays up
 
 ## Limits (honest notes)

@@ -8,6 +8,7 @@
     "demo": "node scripts/start-demo.mjs",
     "demo:cli": "npm run demo --prefix cli",
     "status": "npm run status --prefix cli",
+    "test:page": "node scripts/page-test.mjs",
     "build": "npm run build --prefix cli && npm run build --prefix web"
   }
 }

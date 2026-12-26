@@ -75,7 +75,8 @@ export interface FleetSnapshot {
   };
 }
 
-interface Manifest {
+/** Everything public about one fleet. */
+export interface Manifest {
   rpcUrl: string;
   explorerBase: string;
   minDelaySecs: number;
@@ -89,7 +90,7 @@ interface Manifest {
   txHistory: TxRecord[];
 }
 
-function bytesHex(val: unknown): string {
+export function bytesHex(val: unknown): string {
   if (val instanceof Uint8Array) {
     return Array.from(val, (b) => b.toString(16).padStart(2, '0')).join('');
   }
@@ -115,7 +116,7 @@ function normalizeStatus(raw: unknown): string {
 /** The contract itself failed, as opposed to the network not answering. */
 class ContractCallError extends Error {}
 
-async function simRead<T>(
+export async function simRead<T>(
   srv: rpc.Server,
   contractId: string,
   method: string,
@@ -172,7 +173,10 @@ export async function fetchSnapshot(): Promise<{
   if (!mResp.ok) {
     throw new Error('Could not reach /api/snapshot or bundled testnet.json.');
   }
-  const manifest = (await mResp.json()) as Manifest;
+  return { interactive: false, source: 'direct-rpc', snapshot: await readFleet((await mResp.json()) as Manifest) };
+}
+
+export async function readFleet(manifest: Manifest): Promise<FleetSnapshot> {
   const srv = new rpc.Server(manifest.rpcUrl, { allowHttp: false });
   const srcKey = manifest.adminPublicKey || Keypair.random().publicKey();
 
@@ -232,57 +236,53 @@ export async function fetchSnapshot(): Promise<{
   const stableHealthy = stableVaults.every((v) => v.healthy && !v.error);
 
   return {
-    interactive: false,
-    source: 'direct-rpc',
-    snapshot: {
-      fetchedAt: new Date().toISOString(),
-      latestLedger: Number(ledgerInfo.sequence),
-      latestLedgerCloseTime: Number(ledgerInfo.closeTime),
-      protocolVersion: Number(ledgerInfo.protocolVersion),
-      beaconsafeId: manifest.beaconsafeId,
-      beaconsafeExplorerUrl: `${manifest.explorerBase}/contract/${manifest.beaconsafeId}`,
-      minDelaySecs: manifest.minDelaySecs,
-      wasmHashes: manifest.wasmHashes,
-      pqGuardianAlgo: manifest.pqGuardianAlgo,
-      pqGuardianPublicKeyPreview: `${manifest.pqGuardianPublicKeyHex.slice(0, 10)}...${manifest.pqGuardianPublicKeyHex.slice(-8)} (1,312 B)`,
-      controller: {
-        admin: String(stateRaw.admin),
-        canaryWasm,
-        stableWasm,
-        stablePrevWasm,
-        paused: Boolean(stateRaw.paused),
-        pqLocked: Boolean(stateRaw.pq_locked),
-        pqNonce: String(stateRaw.pq_nonce ?? '0'),
-        activeProposalId: String(stateRaw.active_proposal_id ?? '0'),
-        proposalCount: String(stateRaw.proposal_count ?? '0'),
-        vaultCount: Number(stateRaw.vault_count ?? 0),
-        canaryTagLabel: classify(canaryWasm, manifest.wasmHashes),
-        stableTagLabel: classify(stableWasm, manifest.wasmHashes),
-      },
-      vaults,
-      proposals: (proposalsRaw ?? [])
-        .map((p) => ({
-          id: String(p.id),
-          label: String(p.label),
-          newWasm: bytesHex(p.new_wasm),
-          prevStableWasm: bytesHex(p.prev_stable_wasm),
-          createdAt: Number(p.created_at),
-          eta: Number(p.eta),
-          status: normalizeStatus(p.status),
-        }))
-        .reverse(),
-      txHistory: manifest.txHistory ?? [],
-      smokeCheck: {
-        canaryHealthy,
-        stableHealthy,
-        allStableOnSameVersion: new Set(stableVaults.map((v) => `${v.version}:${v.feeBps}`)).size <= 1,
-        maxFeeBpsSeen: Math.max(0, ...vaults.map((v) => v.feeBps)),
-        summary: !canaryHealthy && stableHealthy
-          ? 'ALERT: Canary failed invariant check (fee_bps > 500); production vaults remain isolated and healthy.'
-          : !stableHealthy
-            ? 'CRITICAL: Production vault failed invariant check; trigger emergency rollback.'
-            : 'All canary and production vaults healthy.',
-      },
+    fetchedAt: new Date().toISOString(),
+    latestLedger: Number(ledgerInfo.sequence),
+    latestLedgerCloseTime: Number(ledgerInfo.closeTime),
+    protocolVersion: Number(ledgerInfo.protocolVersion),
+    beaconsafeId: manifest.beaconsafeId,
+    beaconsafeExplorerUrl: `${manifest.explorerBase}/contract/${manifest.beaconsafeId}`,
+    minDelaySecs: manifest.minDelaySecs,
+    wasmHashes: manifest.wasmHashes,
+    pqGuardianAlgo: manifest.pqGuardianAlgo,
+    pqGuardianPublicKeyPreview: `${manifest.pqGuardianPublicKeyHex.slice(0, 10)}...${manifest.pqGuardianPublicKeyHex.slice(-8)} (1,312 B)`,
+    controller: {
+      admin: String(stateRaw.admin),
+      canaryWasm,
+      stableWasm,
+      stablePrevWasm,
+      paused: Boolean(stateRaw.paused),
+      pqLocked: Boolean(stateRaw.pq_locked),
+      pqNonce: String(stateRaw.pq_nonce ?? '0'),
+      activeProposalId: String(stateRaw.active_proposal_id ?? '0'),
+      proposalCount: String(stateRaw.proposal_count ?? '0'),
+      vaultCount: Number(stateRaw.vault_count ?? 0),
+      canaryTagLabel: classify(canaryWasm, manifest.wasmHashes),
+      stableTagLabel: classify(stableWasm, manifest.wasmHashes),
+    },
+    vaults,
+    proposals: (proposalsRaw ?? [])
+      .map((p) => ({
+        id: String(p.id),
+        label: String(p.label),
+        newWasm: bytesHex(p.new_wasm),
+        prevStableWasm: bytesHex(p.prev_stable_wasm),
+        createdAt: Number(p.created_at),
+        eta: Number(p.eta),
+        status: normalizeStatus(p.status),
+      }))
+      .reverse(),
+    txHistory: manifest.txHistory ?? [],
+    smokeCheck: {
+      canaryHealthy,
+      stableHealthy,
+      allStableOnSameVersion: new Set(stableVaults.map((v) => `${v.version}:${v.feeBps}`)).size <= 1,
+      maxFeeBpsSeen: Math.max(0, ...vaults.map((v) => v.feeBps)),
+      summary: !canaryHealthy && stableHealthy
+        ? 'ALERT: Canary failed invariant check (fee_bps > 500); production vaults remain isolated and healthy.'
+        : !stableHealthy
+          ? 'CRITICAL: Production vault failed invariant check; trigger emergency rollback.'
+          : 'All canary and production vaults healthy.',
     },
   };
 }

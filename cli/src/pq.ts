@@ -1,8 +1,10 @@
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js';
-import { PQ_ACTION_UNPAUSE, PQ_ACTION_VETO, PQ_CONTEXT_STR } from './config.js';
 
+// The web page signs with this file too: no Node APIs in here.
+const PQ_ACTION_VETO = 1;
+const PQ_ACTION_UNPAUSE = 2;
 const encoder = new TextEncoder();
-export const PQ_CONTEXT = encoder.encode(PQ_CONTEXT_STR);
+export const PQ_CONTEXT = encoder.encode('beaconsafe-pq-guardian-v1');
 
 export function hexToBytes(hex: string): Uint8Array {
   const clean = hex.startsWith('0x') ? hex.slice(2) : hex;

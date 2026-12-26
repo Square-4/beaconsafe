@@ -431,3 +431,181 @@ th.num {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Try it */
+.intro {
+  padding: 26px 0 10px;
+  max-width: 700px;
+}
+
+.intro h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.intro p {
+  margin: 0 0 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.intro-go {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.intro .hint {
+  font-size: 13px;
+  color: var(--subtle);
+}
+
+.btn.big {
+  padding: 9px 16px;
+  font-size: 14px;
+}
+
+progress {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: 6px;
+  margin-top: 14px;
+  accent-color: var(--link);
+}
+
+.section-title {
+  margin: 26px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.problem,
+.intro .problem {
+  margin: 10px 0 0;
+  color: var(--err);
+  font-size: 13px;
+}
+
+.tour ol {
+  margin: 0;
+  padding: 6px 18px 12px 40px;
+}
+
+.tour li {
+  padding: 8px 0;
+  color: var(--subtle);
+}
+
+.tour li.current {
+  color: var(--ink);
+}
+
+.tour h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tour li p {
+  margin: 3px 0 0;
+  max-width: 680px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.tour li .btn {
+  margin-top: 9px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+/* The vaults stay in sight next to the steps. */
+.tour {
+  overflow: visible;
+}
+
+.tour-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.tour .tour-vaults {
+  position: sticky;
+  top: 12px;
+  flex: 0 0 270px;
+  margin: 14px 14px 14px 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.tour .tour-vaults li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 10px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tour .tour-vaults li:last-child {
+  border-bottom: 0;
+}
+
+.tour .tour-vaults li b {
+  color: var(--ink);
+}
+
+.tour .tour-vaults li.bad,
+.tour .tour-vaults li.bad b {
+  background: var(--err-bg);
+  color: var(--err);
+}
+
+.tour-end {
+  margin: 0;
+  padding: 0 18px 16px;
+  max-width: 740px;
+  font-size: 13.5px;
+}
+
+/* Wide tables scroll on a phone instead of being cut off. */
+@media (max-width: 860px) {
+  .page {
+    padding: 14px 14px 36px;
+  }
+
+  .panel {
+    overflow-x: auto;
+  }
+
+  .tour {
+    overflow: visible;
+  }
+
+  .tour-body {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .tour .tour-vaults {
+    z-index: 1;
+    top: 0;
+    flex: none;
+    margin: 12px 12px 0;
+  }
+
+  .tour .tour-vaults li {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}

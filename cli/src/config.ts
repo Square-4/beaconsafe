@@ -16,10 +16,6 @@ export const NETWORK_PASSPHRASE = 'Test SDF Network ; September 2015';
 export const EXPLORER_BASE = 'https://stellar.expert/explorer/testnet';
 export const MIN_DELAY_SECS = Number(process.env.BEACONSAFE_MIN_DELAY_SECS ?? '25');
 
-export const PQ_CONTEXT_STR = 'beaconsafe-pq-guardian-v1';
-export const PQ_ACTION_VETO = 1;
-export const PQ_ACTION_UNPAUSE = 2;
-
 export interface TxRecord {
   label: string;
   hash: string;
